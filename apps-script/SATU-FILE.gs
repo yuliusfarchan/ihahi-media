@@ -281,6 +281,9 @@ function normalSound_(a, asal) {
 function tarikSoundTren() {
   var j = graph_('ig_audio', { audio_type: 'music', ig_user_id: rahasia_('IG_USER_ID') });
   var sh = sheet_('Sound'), tgl = sekarang_();
+  var daftar = j.data || j.audios || j.results || (j.audio && j.audio.data) || [];
+  if (!daftar.length) log_('tarikSoundTren', 'WARN', 'Respons kosong: ' + JSON.stringify(j).slice(0, 800));
+  j.data = daftar;
   (j.data || []).forEach(function (a) {
     var s = normalSound_(a, 'tren');
     sh.appendRow([tgl, s.id, s.judul, s.artis, s.durasi, s.preview, s.asal]);
