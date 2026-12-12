@@ -716,7 +716,8 @@ function apiData() {
   var set = sheet_('Pengaturan').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0]; });
   var riset = sheet_('Riset').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0]; }).slice(-20);
   var log = sheet_('Log').getDataRange().getDisplayValues().slice(1).slice(-30).reverse();
-  return { konten: semua, pedoman: ped, pengaturan: set, riset: riset, log: log, siklus: siklusSekarang_() };
+  var saran = ''; try { saran = jadwalBerikut_(); } catch (e) {}
+  return { konten: semua, pedoman: ped, pengaturan: set, riset: riset, log: log, siklus: siklusSekarang_(), saranJadwal: saran };
 }
 
 /** Gambar PNG sebagai data URI untuk pratinjau Gate 2. */
@@ -742,7 +743,14 @@ function apiAksi_(aksi, id, isi) {
     case 'revisiKonsep':
       revisiKonsep_(id, isi); return 'Konsep sudah ditulis ulang.';
     case 'setujuVisual':      // Gate 2
-      setKonten_(k._baris, { status: 'Siap tayang', jadwal: isi || jadwalBerikut_() }); return 'Dijadwalkan.';
+      var ubahV = { status: 'Siap tayang', jadwal: isi || jadwalBerikut_() };
+      if (!k.sound_id) {
+        try { var sv = pilihSound_(MOOD_EKSPRESI[k.ekspresi] || 'chill');
+          if (sv) { ubahV.sound_id = sv.id; ubahV.sound_judul = sv.judul; ubahV.sound_artis = sv.artis; ubahV.sound_preview = sv.preview; } }
+        catch (e) { log_('pilihSound_', 'WARN', e.message); }
+      }
+      setKonten_(k._baris, ubahV);
+      return 'Dijadwalkan ' + ubahV.jadwal + (ubahV.sound_judul ? ' dengan sound ' + ubahV.sound_judul : (k.sound_judul ? '' : ' (tanpa sound)')) + '.';
     case 'revisiVisual':
       setKonten_(k._baris, { status: 'Revisi', komentar_revisi: isi }); return 'Ditandai revisi.';
     case 'tolak':

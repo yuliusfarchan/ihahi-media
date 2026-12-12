@@ -107,7 +107,7 @@ function kartuVisual(x){
   return '<div class="kartu grid2"><div><video class="prev" controls playsinline src="'+esc(x.mp4_url)+'"></video><img class="prev" data-id="'+x.id+'" style="display:none"></div><div>'+
     '<div class="meta">'+chip(x.ekspresi)+'<span>'+esc(x.pilar)+'</span><span>· '+x.id+'</span></div>'+quoteHtml(x.quote)+
     '<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+sound(x)+
-    '<label class="redup" style="display:block;margin-top:10px">Jadwal (kosongkan = slot kosong berikutnya)</label><input id="j-'+x.id+'" placeholder="2027-01-05 19:00">'+
+    '<label class="redup" style="display:block;margin-top:10px">Jadwal tayang (otomatis slot kosong berikutnya, boleh diganti)</label><input id="j-'+x.id+'" value="'+esc(DATA.saranJadwal)+'">'+
     '<textarea id="k-'+x.id+'" placeholder="Komentar revisi (opsional)"></textarea>'+
     '<div class="tombol"><button class="utama" onclick="aksi(\'setujuVisual\',\''+x.id+'\',document.getElementById(\'j-'+x.id+'\').value,this)">Setuju, jadwalkan</button>'+
     '<button onclick="revisi(\'revisiVisual\',\''+x.id+'\',this)">Minta revisi</button></div></div></div>';
