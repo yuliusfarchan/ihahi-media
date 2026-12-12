@@ -276,13 +276,18 @@ function graph_(path, params, method) {
   return j;
 }
 
+function daftarAudio_(j) {
+  if (Array.isArray(j.audio)) return j.audio;
+  return j.data || j.audios || j.results || [];
+}
+
 function normalSound_(a, asal) {
   return {
     id: a.id || a.audio_id,
     judul: a.title || a.name || '',
     artis: a.display_artist || a.artist || a.artist_name || '',
     durasi: a.duration_in_ms || a.duration || '',
-    preview: a.preview_url || a.audio_asset_uri || a.permalink || '',
+    preview: a.on_platform_audio_preview_link || a.preview_url || a.audio_asset_uri || a.permalink || '',
     asal: asal
   };
 }
@@ -291,7 +296,7 @@ function normalSound_(a, asal) {
 function tarikSoundTren() {
   var j = graph_('ig_audio', { audio_type: 'music', ig_user_id: rahasia_('IG_USER_ID') });
   var sh = sheet_('Sound'), tgl = sekarang_();
-  var daftar = j.data || j.audios || j.results || (j.audio && j.audio.data) || [];
+  var daftar = daftarAudio_(j);
   if (!daftar.length) log_('tarikSoundTren', 'WARN', 'Respons kosong: ' + JSON.stringify(j).slice(0, 800));
   j.data = daftar;
   (j.data || []).forEach(function (a) {
@@ -323,8 +328,9 @@ function pilihSound_(mood) {
   }
   if (kata.length) {
     var j = graph_('ig_audio', { audio_type: 'music', search_query: kata.join(' '), ig_user_id: rahasia_('IG_USER_ID') });
-    if (j.data && j.data.length) {
-      var s = normalSound_(j.data[0], 'cari');
+    var hasilCari = daftarAudio_(j);
+    if (hasilCari.length) {
+      var s = normalSound_(hasilCari[0], 'cari');
       sheet_('Sound').appendRow([sekarang_(), s.id, s.judul, s.artis, s.durasi, s.preview, 'cari: ' + kata.join(' ')]);
       return s;
     }
@@ -380,7 +386,7 @@ function renderVisual_(id) {
   var kotak = slide.getShapes().filter(function (s) { return s.getShapeType() === SlidesApp.ShapeType.TEXT_BOX; })
     .sort(function (a, b) { return b.getHeight() - a.getHeight(); })[0];
 
-  var bagian = String(k.quote).split(/\n\s*\n/);
+  var bagian = String(k.quote).replace(/"([^"\n]*)"/g, '\u201C$1\u201D').split(/\n\s*\n/);
   var setup = bagian.length > 1 ? bagian.slice(0, -1).join('\n') : '';
   var punch = bagian[bagian.length - 1];
   var paraSetup = setup ? setup.split('\n').map(function (l) { return bungkus_(l.trim(), TEKS.maksKarakter); }) : [];
