@@ -1,0 +1,64 @@
+# Mengubah setiap PNG baru di folder png/ jadi MP4 Reels (1080x1350, 30fps, AAC 48kHz senyap)
+# lalu menerbitkan seluruh repo ke GitHub Pages, supaya Instagram bisa mengambil video lewat URL publik.
+name: render-video
+
+on:
+  push:
+    branches: [main]
+    paths: ["png/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: render-video
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang ffmpeg
+        run: sudo apt-get update -y && sudo apt-get install -y ffmpeg
+
+      - name: Render PNG yang belum punya MP4
+        run: |
+          mkdir -p mp4
+          DURASI=$(cat durasi.txt 2>/dev/null || echo 6)
+          for f in png/*.png; do
+            [ -e "$f" ] || continue
+            id=$(basename "$f" .png)
+            [ -e "mp4/$id.mp4" ] && continue
+            ffmpeg -y -loglevel error -loop 1 -framerate 30 -i "$f" \
+              -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=48000 \
+              -t "$DURASI" \
+              -vf "scale=1080:1350:force_original_aspect_ratio=decrease,pad=1080:1350:(ow-iw)/2:(oh-ih)/2,format=yuv420p" \
+              -c:v libx264 -profile:v high -preset medium -crf 18 -r 30 \
+              -c:a aac -b:a 128k -ar 48000 -shortest -movflags +faststart \
+              "mp4/$id.mp4"
+            echo "render $id"
+          done
+
+      - name: Simpan MP4 ke repo
+        run: |
+          git config user.name "ihahi-bot"
+          git config user.email "ihahi-bot@users.noreply.github.com"
+          git add mp4
+          if git diff --cached --quiet; then echo "tidak ada video baru"; exit 0; fi
+          git commit -m "render video"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4
