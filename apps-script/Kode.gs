@@ -194,9 +194,13 @@ function promptKonten_(jumlah, tipe, bahanTren) {
 /** Gate 1 (evergreen): bikin draf evergreen satu siklus. */
 function buatEvergreen() {
   var p = pengaturan_();
-  var n = Number(p.evergreen_per_siklus || 7);
-  var hasil = gemini_(promptKonten_(n, 'evergreen'), SKEMA_KONTEN);
-  simpanDraf_(hasil, 'evergreen');
+  var n = Number(p.evergreen_per_siklus || 7), jadi = 0;
+  while (jadi < n) {                       // per 3 konsep supaya permintaan kecil dan hasil parsial tetap tersimpan
+    var ambil = Math.min(3, n - jadi);
+    var hasil = gemini_(promptKonten_(ambil, 'evergreen'), SKEMA_KONTEN);
+    simpanDraf_(hasil, 'evergreen');
+    jadi += hasil.length;
+  }
   emailNotif_('Draf evergreen siap dicek', n + ' konsep evergreen baru menunggu persetujuan (Gate 1).');
 }
 
@@ -351,9 +355,17 @@ function bungkus_(teks, maks) {
 }
 
 /** Bikin PNG 1080x1350 untuk satu konten, simpan ke Drive, kirim ke GitHub. */
+var MOOD_EKSPRESI = { HAHAHA: 'upbeat funny', HIHIHI: 'cute happy', HUHUHU: 'sad piano', HEHEHE: 'awkward funny', HOHOHO: 'sneaky playful' };
+
 function renderVisual_(id) {
   var k = kontenById_(id);
   var p = pengaturan_();
+  if (!k.sound_id) {
+    try {
+      var s = pilihSound_(MOOD_EKSPRESI[k.ekspresi] || 'chill');
+      if (s) setKonten_(k._baris, { sound_id: s.id, sound_judul: s.judul, sound_artis: s.artis, sound_preview: s.preview });
+    } catch (e) { log_('pilihSound_', 'WARN', e.message); }
+  }
   var idx = EKSPRESI.indexOf(k.ekspresi);
   if (idx < 0) throw new Error('Ekspresi tidak dikenal: ' + k.ekspresi);
 
@@ -460,8 +472,38 @@ function waktuJadwal_(teks) {
   return new Date(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':00+07:00');
 }
 
+/** Masukkan pekerjaan bikin draf ke antrian; dikerjakan di belakang dan diulang sampai berhasil. */
+function antre_(jenis) {
+  var pr = PropertiesService.getScriptProperties();
+  pr.setProperty('ANTRIAN_' + jenis, '0');
+  ScriptApp.newTrigger('kerjakanAntrian').timeBased().after(60 * 1000).create();
+}
+
+function kerjakanAntrian() {
+  var pr = PropertiesService.getScriptProperties();
+  ['evergreen', 'tren'].forEach(function (jenis) {
+    var coba = pr.getProperty('ANTRIAN_' + jenis);
+    if (coba === null) return;
+    try {
+      if (jenis === 'evergreen') buatEvergreen(); else buatTren();
+      pr.deleteProperty('ANTRIAN_' + jenis);
+    } catch (e) {
+      var n = Number(coba) + 1;
+      log_('kerjakanAntrian', 'WARN', jenis + ' percobaan ' + n + ': ' + e.message);
+      if (n >= 8) { pr.deleteProperty('ANTRIAN_' + jenis); emailNotif_('Draf ' + jenis + ' gagal dibuat', 'Sudah dicoba 8 kali selama ~2 jam. Error terakhir: ' + e.message); }
+      else pr.setProperty('ANTRIAN_' + jenis, String(n));
+    }
+  });
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'kerjakanAntrian' && t.getTriggerSource() === ScriptApp.TriggerSource.CLOCK &&
+        !pr.getProperty('ANTRIAN_evergreen') && !pr.getProperty('ANTRIAN_tren')) ScriptApp.deleteTrigger(t);
+  });
+}
+
 /** Jalan tiap 15 menit: terbitkan konten yang jadwalnya sudah lewat. */
 function cekTayang() {
+  var pr = PropertiesService.getScriptProperties();
+  if (pr.getProperty('ANTRIAN_evergreen') !== null || pr.getProperty('ANTRIAN_tren') !== null) kerjakanAntrian();
   cekVideo();
   var kini = new Date();
   kontenSemua_().forEach(function (k) {
@@ -704,8 +746,8 @@ function apiAksi_(aksi, id, isi) {
       setKonten_(k._baris, { quote: d.quote, caption: d.caption, tagar: d.tagar }); return 'Teks disimpan.';
     case 'ulangTerbit':
       setKonten_(k._baris, { status: 'Siap tayang', jadwal: jadwalBerikut_(), error: '' }); return 'Dijadwalkan ulang.';
-    case 'bikinEvergreen': buatEvergreen(); return 'Draf evergreen dibuat.';
-    case 'bikinTren': buatTren(); return 'Draf tren dibuat.';
+    case 'bikinEvergreen': antre_('evergreen'); return 'Oke, draf evergreen lagi dibikin di belakang. Lo bakal dapet email kalau udah jadi, nggak usah ditungguin.';
+    case 'bikinTren': antre_('tren'); return 'Oke, draf tren lagi dibikin di belakang. Lo bakal dapet email kalau udah jadi.';
     case 'laporan': return 'Laporan: ' + buatLaporan();
     case 'tes': return tesKoneksi();
   }
