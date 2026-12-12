@@ -277,7 +277,7 @@ function normalSound_(a, asal) {
 
 /** Tarik daftar sound tren (tanpa kata kunci) dan simpan ke tab Sound. */
 function tarikSoundTren() {
-  var j = graph_('ig_audio', { audio_type: 'music' });
+  var j = graph_('ig_audio', { audio_type: 'music', ig_user_id: rahasia_('IG_USER_ID') });
   var sh = sheet_('Sound'), tgl = sekarang_();
   (j.data || []).forEach(function (a) {
     var s = normalSound_(a, 'tren');
@@ -307,7 +307,7 @@ function pilihSound_(mood) {
       return { id: calon[i][1], judul: calon[i][2], artis: calon[i][3], preview: calon[i][5] };
   }
   if (kata.length) {
-    var j = graph_('ig_audio', { audio_type: 'music', search_query: kata.join(' ') });
+    var j = graph_('ig_audio', { audio_type: 'music', search_query: kata.join(' '), ig_user_id: rahasia_('IG_USER_ID') });
     if (j.data && j.data.length) {
       var s = normalSound_(j.data[0], 'cari');
       sheet_('Sound').appendRow([sekarang_(), s.id, s.judul, s.artis, s.durasi, s.preview, 'cari: ' + kata.join(' ')]);
