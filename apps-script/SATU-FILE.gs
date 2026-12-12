@@ -132,11 +132,19 @@ function gemini_(prompt, jsonSchema) {
     body.generationConfig.responseMimeType = 'application/json';
     body.generationConfig.responseSchema = jsonSchema;
   }
-  var res = UrlFetchApp.fetch(url, {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { 'x-goog-api-key': rahasia_('GEMINI_KEY') },
-    payload: JSON.stringify(body)
-  });
+  var models = [model].concat(p.model_cadangan ? [p.model_cadangan] : []);
+  var res, tunggu = [0, 5000, 15000, 30000];
+  for (var t = 0; t < tunggu.length; t++) {
+    if (tunggu[t]) Utilities.sleep(tunggu[t]);
+    var m = models[Math.min(Math.floor(t / 2), models.length - 1)];
+    res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-goog-api-key': rahasia_('GEMINI_KEY') },
+      payload: JSON.stringify(body)
+    });
+    var kode = res.getResponseCode();
+    if (kode !== 503 && kode !== 429 && kode !== 500) break; // selain sibuk/limit, jangan diulang
+  }
   if (res.getResponseCode() !== 200) throw new Error('Gemini ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 500));
   var j = JSON.parse(res.getContentText());
   var teks = j.candidates[0].content.parts.map(function (x) { return x.text || ''; }).join('');
