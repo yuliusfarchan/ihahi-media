@@ -684,6 +684,11 @@ function apiGambar(id) {
 
 /** Aksi dari dashboard. */
 function apiAksi(aksi, id, isi) {
+  try { return apiAksi_(aksi, id, isi); }
+  catch (e) { log_('apiAksi ' + aksi, 'ERROR', (id ? id + ': ' : '') + e.message); throw e; }
+}
+
+function apiAksi_(aksi, id, isi) {
   var k = id ? kontenById_(id) : null;
   switch (aksi) {
     case 'setujuKonsep':      // Gate 1 / Gate 3
