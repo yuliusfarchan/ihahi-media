@@ -1,0 +1,733 @@
+/**
+ * i.hahihuheho Studio — mesin otomasi konten.
+ * SATU FILE: hapus semua isi Code.gs, tempel seluruh file ini, simpan. Tidak perlu file lain.
+ *
+ * Rahasia TIDAK ditulis di sini. Semuanya disimpan di Setelan project > Properti skrip:
+ *   META_TOKEN    Page access token (jangka panjang)
+ *   IG_USER_ID    17841473251636900
+ *   GEMINI_KEY    API key dari Google AI Studio
+ *   GITHUB_TOKEN  Fine-grained token, akses Contents read/write ke repo ihahi-media saja
+ *   GITHUB_REPO   yuliusfarchan/ihahi-media
+ */
+
+// Pastikan DriveApp ikut diberi izin untuk ekspor PNG: DriveApp.getRootFolder()
+
+// ====================== KONSTANTA ======================
+
+var KOLOM = ['id', 'siklus', 'tipe', 'pilar', 'ekspresi', 'bentuk', 'quote', 'caption', 'tagar',
+  'sound_id', 'sound_judul', 'sound_artis', 'sound_preview', 'png_url', 'mp4_url', 'jadwal',
+  'status', 'komentar_revisi', 'creation_id', 'ig_media_id', 'permalink', 'error', 'diperbarui'];
+var EKSPRESI = ['HAHAHA', 'HIHIHI', 'HUHUHU', 'HEHEHE', 'HOHOHO'];
+var PILAR = ['Anak', 'Kakak/Adik', 'Pasangan', 'Mahasiswa & First Jobber', 'Diri Sendiri'];
+var BENTUK = ['dialog', 'tindakan', 'benda', 'chat', 'ucapan_vs_pikiran'];
+var TZ = 'Asia/Jakarta';
+
+// Tata letak teks di template (px pada kanvas 1080x1350). Space Mono = huruf selebar sama.
+var TEKS = { ukuranPt: 33, maksKarakter: 27, jarakPunchPt: 27 };
+
+// ====================== UTILITAS ======================
+
+function ss_() { return SpreadsheetApp.getActive(); }
+function sheet_(nama) { return ss_().getSheetByName(nama); }
+function rahasia_(k) {
+  var v = PropertiesService.getScriptProperties().getProperty(k);
+  if (!v) throw new Error('Properti skrip ' + k + ' belum diisi.');
+  return v;
+}
+function sekarang_() { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd HH:mm"); }
+
+function log_(fungsi, level, pesan) {
+  sheet_('Log').appendRow([sekarang_(), fungsi, level, String(pesan).slice(0, 5000)]);
+}
+
+/** Baca tab Pengaturan jadi objek {kunci: nilai}. */
+function pengaturan_() {
+  var v = sheet_('Pengaturan').getDataRange().getDisplayValues();
+  var o = {};
+  for (var i = 1; i < v.length; i++) if (v[i][0]) o[v[i][0]] = v[i][1];
+  return o;
+}
+
+/** Baca tab Pedoman jadi teks utuh untuk prompt, plus versinya. */
+function pedoman_() {
+  var v = sheet_('Pedoman').getDataRange().getDisplayValues();
+  var teks = [], versi = '';
+  for (var i = 1; i < v.length; i++) {
+    if (!v[i][0]) continue;
+    teks.push('[' + v[i][0] + ']\n' + v[i][1]);
+    if (v[i][2]) versi = v[i][2];
+  }
+  return { teks: teks.join('\n\n'), versi: versi };
+}
+
+/** Semua baris Konten sebagai objek, dengan nomor baris sheet di _baris. */
+function kontenSemua_() {
+  var v = sheet_('Konten').getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < v.length; i++) {
+    if (!v[i][0]) continue;
+    var o = { _baris: i + 1 };
+    KOLOM.forEach(function (k, j) { o[k] = v[i][j]; });
+    out.push(o);
+  }
+  return out;
+}
+
+function kontenById_(id) {
+  var semua = kontenSemua_();
+  for (var i = 0; i < semua.length; i++) if (semua[i].id === id) return semua[i];
+  throw new Error('Konten ' + id + ' tidak ditemukan.');
+}
+
+/** Ubah beberapa kolom satu baris konten. */
+function setKonten_(baris, perubahan) {
+  var sh = sheet_('Konten');
+  perubahan.diperbarui = sekarang_();
+  Object.keys(perubahan).forEach(function (k) {
+    var j = KOLOM.indexOf(k);
+    if (j >= 0) sh.getRange(baris, j + 1).setValue(perubahan[k]);
+  });
+}
+
+function tambahKonten_(o) {
+  var row = KOLOM.map(function (k) { return o[k] !== undefined ? o[k] : ''; });
+  sheet_('Konten').appendRow(row);
+}
+
+function idBaru_(prefix) {
+  return prefix + '-' + Utilities.formatDate(new Date(), TZ, 'yyMMdd') + '-' +
+    Utilities.getUuid().slice(0, 4);
+}
+
+function awalSiklus_() {
+  var m = String(pengaturan_().mulai_siklus || '2026-12-14');
+  return new Date(m.slice(0, 10) + 'T00:00:00+07:00');
+}
+
+/** Nomor siklus dua mingguan, dihitung dari Pengaturan mulai_siklus (sebuah hari Senin). */
+function siklusSekarang_() {
+  var awal = awalSiklus_();
+  var hari = Math.floor((new Date() - awal) / 86400000);
+  return 'S' + (Math.floor(hari / 14) + 1);
+}
+
+function emailNotif_(judul, isi) {
+  var to = pengaturan_().email_notifikasi;
+  if (!to) return;
+  var url = ScriptApp.getService().getUrl();
+  MailApp.sendEmail(to, '[i.hahihuheho] ' + judul, isi + (url ? '\n\nBuka dashboard: ' + url : ''));
+}
+
+// ====================== GEMINI ======================
+
+function gemini_(prompt, jsonSchema) {
+  var p = pengaturan_();
+  var model = p.model_gemini || 'gemini-4-hydrogen';
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
+  var body = {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 1.0 }
+  };
+  if (jsonSchema) {
+    body.generationConfig.responseMimeType = 'application/json';
+    body.generationConfig.responseSchema = jsonSchema;
+  }
+  var res = UrlFetchApp.fetch(url, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': rahasia_('GEMINI_KEY') },
+    payload: JSON.stringify(body)
+  });
+  if (res.getResponseCode() !== 200) throw new Error('Gemini ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 500));
+  var j = JSON.parse(res.getContentText());
+  var teks = j.candidates[0].content.parts.map(function (x) { return x.text || ''; }).join('');
+  return jsonSchema ? JSON.parse(teks) : teks;
+}
+
+var SKEMA_KONTEN = {
+  type: 'ARRAY',
+  items: {
+    type: 'OBJECT',
+    properties: {
+      pilar: { type: 'STRING', enum: PILAR },
+      ekspresi: { type: 'STRING', enum: EKSPRESI },
+      bentuk: { type: 'STRING', enum: BENTUK },
+      quote: { type: 'STRING', description: 'Baris setup dipisah \\n, lalu satu baris kosong, lalu punch.' },
+      caption: { type: 'STRING' },
+      tagar: { type: 'STRING', description: 'Satu tagar, contoh #HidupKadangHEHEHE' },
+      mood_sound: { type: 'STRING', description: '2-4 kata kunci suasana lagu, bahasa Inggris' }
+    },
+    required: ['pilar', 'ekspresi', 'bentuk', 'quote', 'caption', 'tagar', 'mood_sound']
+  }
+};
+
+function promptKonten_(jumlah, tipe, bahanTren) {
+  var p = pengaturan_();
+  var ped = pedoman_();
+  var contohKinerja = ringkasKinerja_(5);
+  var lalu = kontenSemua_().slice(-30).map(function (k) { return '- ' + String(k.quote).replace(/\n+/g, ' / '); }).join('\n');
+  return [
+    'Kamu penulis untuk akun Instagram i.hahihuheho: quote Gen Z Indonesia tentang hidup sehari-hari,',
+    'dikelompokkan ke lima ekspresi tawa (HAHAHA, HIHIHI, HUHUHU, HEHEHE, HOHOHO) dan lima pilar.',
+    '',
+    'PEDOMAN GAYA (versi ' + ped.versi + ', wajib diikuti):',
+    ped.teks,
+    '',
+    'TUGAS: tulis ' + jumlah + ' konten tipe ' + tipe + '.',
+    'Porsi bentuk dialog sekitar ' + Math.round(Number(String(p.rasio_dialog).replace(',', '.')) * 100) + '%, sisanya bentuk lain.',
+    'Sebar pilar dan ekspresi serata mungkin. Quote maksimal 4 baris setup + 1 punch, tiap baris pendek.',
+    'Caption 1-2 kalimat santai yang melengkapi, bukan mengulang quote. Tagar persis satu.',
+    'Kalau temanya menyentuh depresi atau keinginan menyakiti diri, ikuti aturan tema_depresi di pedoman.',
+    bahanTren ? '\nBAHAN TREN MINGGU INI (pakai sebagai pemicu ide, jangan menjiplak):\n' + bahanTren : '',
+    contohKinerja ? '\nKONTEN YANG PALING PERFORM SEJAUH INI:\n' + contohKinerja : '',
+    lalu ? '\nJANGAN mengulang ide konten yang sudah ada ini:\n' + lalu : ''
+  ].join('\n');
+}
+
+// ====================== PEMBUATAN KONTEN ======================
+
+/** Gate 1 (evergreen): bikin draf evergreen satu siklus. */
+function buatEvergreen() {
+  var p = pengaturan_();
+  var n = Number(p.evergreen_per_siklus || 7);
+  var hasil = gemini_(promptKonten_(n, 'evergreen'), SKEMA_KONTEN);
+  simpanDraf_(hasil, 'evergreen');
+  emailNotif_('Draf evergreen siap dicek', n + ' konsep evergreen baru menunggu persetujuan (Gate 1).');
+}
+
+/** Gate 3 (tren): bikin draf tren mingguan dari tab Riset. */
+function buatTren() {
+  var p = pengaturan_();
+  var n = Number(p.tren_per_minggu || 3);
+  var riset = sheet_('Riset').getDataRange().getDisplayValues().slice(1).filter(function (r) {
+    return r[0] && !r[5];
+  });
+  if (!riset.length) {
+    emailNotif_('Bahan tren kosong', 'Tab Riset belum ada bahan baru minggu ini. Tambahkan link atau catatan tren lewat dashboard, lalu tekan "Bikin draf tren".');
+    return;
+  }
+  var bahan = riset.map(function (r) { return '- [' + r[1] + '] ' + r[2] + (r[3] ? ' — ' + r[3] : ''); }).join('\n');
+  var hasil = gemini_(promptKonten_(n, 'tren', bahan), SKEMA_KONTEN);
+  simpanDraf_(hasil, 'tren');
+  var sh = sheet_('Riset'), v = sh.getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) if (v[i][0] && !v[i][5]) sh.getRange(i + 1, 6).setValue('dipakai ' + sekarang_());
+  emailNotif_('Draf tren siap dicek', n + ' konsep tren baru menunggu persetujuan.');
+}
+
+function simpanDraf_(hasil, tipe) {
+  var siklus = siklusSekarang_();
+  hasil.forEach(function (h) {
+    var o = {
+      id: idBaru_(tipe === 'tren' ? 'T' : 'E'), siklus: siklus, tipe: tipe,
+      pilar: h.pilar, ekspresi: h.ekspresi, bentuk: h.bentuk,
+      quote: h.quote, caption: h.caption, tagar: h.tagar, status: 'Draft'
+    };
+    try {
+      var s = pilihSound_(h.mood_sound);
+      if (s) { o.sound_id = s.id; o.sound_judul = s.judul; o.sound_artis = s.artis; o.sound_preview = s.preview; }
+    } catch (e) { log_('pilihSound_', 'WARN', e.message); }
+    o.diperbarui = sekarang_();
+    tambahKonten_(o);
+  });
+}
+
+/** Revisi satu konsep sesuai komentar (dipanggil dari dashboard). */
+function revisiKonsep_(id, komentar) {
+  var k = kontenById_(id);
+  var prompt = promptKonten_(1, k.tipe) + '\n\nREVISI konten ini:\n' + k.quote +
+    '\nCaption: ' + k.caption + '\nPilar: ' + k.pilar + ', ekspresi: ' + k.ekspresi +
+    '\n\nKomentar dari pemilik akun: ' + komentar + '\nPertahankan pilar dan ekspresi kecuali komentar meminta lain.';
+  var h = gemini_(prompt, SKEMA_KONTEN)[0];
+  var ubah = { pilar: h.pilar, ekspresi: h.ekspresi, bentuk: h.bentuk, quote: h.quote, caption: h.caption,
+    tagar: h.tagar, status: 'Draft', komentar_revisi: komentar, png_url: '', mp4_url: '' };
+  try {
+    var s = pilihSound_(h.mood_sound);
+    if (s) { ubah.sound_id = s.id; ubah.sound_judul = s.judul; ubah.sound_artis = s.artis; ubah.sound_preview = s.preview; }
+  } catch (e) { log_('pilihSound_', 'WARN', e.message); }
+  setKonten_(k._baris, ubah);
+}
+
+// ====================== SOUND (Meta Audio API) ======================
+
+function graph_(path, params, method) {
+  var p = pengaturan_();
+  var base = 'https://graph.facebook.com/' + (p.versi_graph_api || 'v27.0') + '/';
+  params = params || {};
+  params.access_token = rahasia_('META_TOKEN');
+  var opt = { method: method || 'get', muteHttpExceptions: true };
+  var url = base + path;
+  if (opt.method === 'get') {
+    url += '?' + Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+  } else {
+    opt.payload = params;
+  }
+  var res = UrlFetchApp.fetch(url, opt);
+  var j = JSON.parse(res.getContentText() || '{}');
+  if (j.error) throw new Error('Graph ' + path + ': ' + j.error.message);
+  return j;
+}
+
+function normalSound_(a, asal) {
+  return {
+    id: a.id || a.audio_id,
+    judul: a.title || a.name || '',
+    artis: a.display_artist || a.artist || a.artist_name || '',
+    durasi: a.duration_in_ms || a.duration || '',
+    preview: a.preview_url || a.audio_asset_uri || a.permalink || '',
+    asal: asal
+  };
+}
+
+/** Tarik daftar sound tren (tanpa kata kunci) dan simpan ke tab Sound. */
+function tarikSoundTren() {
+  var j = graph_('ig_audio', { audio_type: 'music' });
+  var sh = sheet_('Sound'), tgl = sekarang_();
+  (j.data || []).forEach(function (a) {
+    var s = normalSound_(a, 'tren');
+    sh.appendRow([tgl, s.id, s.judul, s.artis, s.durasi, s.preview, s.asal]);
+  });
+  return (j.data || []).length;
+}
+
+/**
+ * Pilih sound untuk satu konten:
+ * 1) daftar tren minggu ini yang judul/artisnya cocok dengan mood,
+ * 2) cari dengan kata kunci mood,
+ * 3) sound tren teratas (volume tetap dari Pengaturan).
+ */
+function pilihSound_(mood) {
+  var kata = String(mood || '').toLowerCase().split(/[\s,]+/).filter(String);
+  var sh = sheet_('Sound').getDataRange().getDisplayValues().slice(1);
+  var batas = Utilities.formatDate(new Date(Date.now() - 7 * 86400000), TZ, 'yyyy-MM-dd');
+  var tren = sh.filter(function (r) { return r[6] === 'tren' && r[0] >= batas; });
+  if (!tren.length) { try { tarikSoundTren(); } catch (e) { log_('tarikSoundTren', 'WARN', e.message); }
+    tren = sheet_('Sound').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[6] === 'tren' && r[0] >= batas; }); }
+  var dipakai = kontenSemua_().slice(-10).map(function (k) { return String(k.sound_id); });
+  var calon = tren.filter(function (r) { return dipakai.indexOf(r[1]) < 0; });
+  for (var i = 0; i < calon.length; i++) {
+    var teks = (calon[i][2] + ' ' + calon[i][3]).toLowerCase();
+    if (kata.some(function (w) { return w.length > 2 && teks.indexOf(w) >= 0; }))
+      return { id: calon[i][1], judul: calon[i][2], artis: calon[i][3], preview: calon[i][5] };
+  }
+  if (kata.length) {
+    var j = graph_('ig_audio', { audio_type: 'music', search_query: kata.join(' ') });
+    if (j.data && j.data.length) {
+      var s = normalSound_(j.data[0], 'cari');
+      sheet_('Sound').appendRow([sekarang_(), s.id, s.judul, s.artis, s.durasi, s.preview, 'cari: ' + kata.join(' ')]);
+      return s;
+    }
+  }
+  if (calon.length) return { id: calon[0][1], judul: calon[0][2], artis: calon[0][3], preview: calon[0][5] };
+  return null;
+}
+
+// ====================== RENDER VISUAL ======================
+
+/** Bungkus teks per baris maksimal N karakter, tanpa kata yatim di baris terakhir. */
+function bungkus_(teks, maks) {
+  var kata = teks.split(/\s+/).filter(String), baris = [], cur = '';
+  kata.forEach(function (w) {
+    var c = cur ? cur + ' ' + w : w;
+    if (c.length <= maks) cur = c; else { if (cur) baris.push(cur); cur = w; }
+  });
+  if (cur) baris.push(cur);
+  if (baris.length > 1 && baris[baris.length - 1].indexOf(' ') < 0) {
+    var a = baris[baris.length - 2].split(' ');
+    if (a.length > 1) {
+      var w = a.pop();
+      baris[baris.length - 2] = a.join(' ');
+      baris[baris.length - 1] = w + ' ' + baris[baris.length - 1];
+    }
+  }
+  return baris.join('\u000b'); // \u000b = ganti baris tanpa paragraf baru di Slides
+}
+
+/** Bikin PNG 1080x1350 untuk satu konten, simpan ke Drive, kirim ke GitHub. */
+function renderVisual_(id) {
+  var k = kontenById_(id);
+  var p = pengaturan_();
+  var idx = EKSPRESI.indexOf(k.ekspresi);
+  if (idx < 0) throw new Error('Ekspresi tidak dikenal: ' + k.ekspresi);
+
+  var folder = folderRender_();
+  var salinan = DriveApp.getFileById(p.template_slides_id).makeCopy('render-' + id, folder);
+  var pres = SlidesApp.openById(salinan.getId());
+  var slides = pres.getSlides();
+  for (var i = slides.length - 1; i >= 0; i--) if (i !== idx) slides[i].remove();
+  var slide = pres.getSlides()[0];
+
+  // Kotak quote = kotak teks yang paling tinggi di slide
+  var kotak = slide.getShapes().filter(function (s) { return s.getShapeType() === SlidesApp.ShapeType.TEXT_BOX; })
+    .sort(function (a, b) { return b.getHeight() - a.getHeight(); })[0];
+
+  var bagian = String(k.quote).split(/\n\s*\n/);
+  var setup = bagian.length > 1 ? bagian.slice(0, -1).join('\n') : '';
+  var punch = bagian[bagian.length - 1];
+  var paraSetup = setup ? setup.split('\n').map(function (l) { return bungkus_(l.trim(), TEKS.maksKarakter); }) : [];
+  var paraPunch = bungkus_(punch.replace(/\n/g, ' ').trim(), TEKS.maksKarakter);
+
+  var tr = kotak.getText();
+  tr.setText(paraSetup.concat([paraPunch]).join('\n'));
+  tr.getTextStyle().setFontFamily(p.font || 'Space Mono').setFontSize(TEKS.ukuranPt).setBold(false)
+    .setForegroundColor(p.warna_teks || '#F3EFE7');
+  var paras = tr.getParagraphs();
+  var akhir = paras[paras.length - 1];
+  akhir.getRange().getTextStyle().setBold(true);
+  paras.forEach(function (pr) { pr.getRange().getParagraphStyle().setSpaceAbove(0); });
+  if (paras.length > 1) akhir.getRange().getParagraphStyle().setSpaceAbove(TEKS.jarakPunchPt);
+  pres.saveAndClose();
+
+  // Ekspor PNG lewat thumbnail Slides (lebar 1600px, nanti diskalakan ffmpeg ke 1080)
+  var pageId = SlidesApp.openById(salinan.getId()).getSlides()[0].getObjectId();
+  var png = UrlFetchApp.fetch('https://docs.google.com/presentation/d/' + salinan.getId() +
+    '/export/png?pageid=' + pageId, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } })
+    .getBlob().setName(id + '.png');
+  var filePng = folder.createFile(png);
+  salinan.setTrashed(true);
+
+  kirimKeGithub_('png/' + id + '.png', png.getBytes(), 'png ' + id);
+  var repo = rahasia_('GITHUB_REPO').split('/');
+  var mp4 = 'https://' + repo[0].toLowerCase() + '.github.io/' + repo[1] + '/mp4/' + id + '.mp4';
+  setKonten_(k._baris, { png_url: filePng.getUrl(), mp4_url: mp4, status: 'Konsep OK', error: '' });
+  return filePng.getId();
+}
+
+function folderRender_() {
+  var p = pengaturan_();
+  var induk = DriveApp.getFileById(p.template_slides_id).getParents().next();
+  var it = induk.getFoldersByName('render');
+  return it.hasNext() ? it.next() : induk.createFolder('render');
+}
+
+function kirimKeGithub_(path, bytes, pesan) {
+  var repo = rahasia_('GITHUB_REPO');
+  var url = 'https://api.github.com/repos/' + repo + '/contents/' + path;
+  var head = { Authorization: 'Bearer ' + rahasia_('GITHUB_TOKEN'), Accept: 'application/vnd.github+json' };
+  var sha;
+  var cek = UrlFetchApp.fetch(url, { headers: head, muteHttpExceptions: true });
+  if (cek.getResponseCode() === 200) sha = JSON.parse(cek.getContentText()).sha;
+  var body = { message: pesan, content: Utilities.base64Encode(bytes) };
+  if (sha) body.sha = sha;
+  var res = UrlFetchApp.fetch(url, { method: 'put', headers: head, contentType: 'application/json',
+    payload: JSON.stringify(body), muteHttpExceptions: true });
+  if (res.getResponseCode() >= 300) throw new Error('GitHub ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 300));
+}
+
+/** Cek apakah MP4 sudah bisa diakses publik; kalau sudah, konten pindah ke Gate 2. */
+function cekVideo() {
+  kontenSemua_().forEach(function (k) {
+    if (k.status !== 'Konsep OK' || !k.mp4_url) return;
+    var r = UrlFetchApp.fetch(k.mp4_url, { method: 'get', muteHttpExceptions: true, followRedirects: true,
+      headers: { Range: 'bytes=0-1' } });
+    if (r.getResponseCode() === 200 || r.getResponseCode() === 206) {
+      setKonten_(k._baris, { status: 'Visual siap' });
+      emailNotif_('Visual siap dicek', 'Video untuk ' + k.id + ' sudah jadi dan menunggu persetujuan (Gate 2).');
+    }
+  });
+}
+
+// ====================== JADWAL & PUBLISH ======================
+
+/** Cari tanggal kosong berikutnya mulai besok, satu posting per hari, di jam_tayang. */
+function jadwalBerikut_() {
+  var p = pengaturan_();
+  var jam = (p.jam_tayang || '19:00').split(':');
+  var terpakai = {};
+  kontenSemua_().forEach(function (k) {
+    if (k.jadwal && ['Siap tayang', 'Tayang'].indexOf(k.status) >= 0)
+      { var w = waktuJadwal_(k.jadwal); if (w) terpakai[Utilities.formatDate(w, TZ, 'yyyy-MM-dd')] = 1; }
+  });
+  for (var d = 1; d < 60; d++) {
+    var t = new Date(Date.now() + d * 86400000);
+    var kunci = Utilities.formatDate(t, TZ, 'yyyy-MM-dd');
+    if (!terpakai[kunci]) return kunci + ' ' + jam[0] + ':' + jam[1];
+  }
+  throw new Error('Tidak ada slot jadwal kosong 60 hari ke depan.');
+}
+
+function waktuJadwal_(teks) {
+  if (teks instanceof Date) return teks;
+  var m = String(teks).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if (!m) return null;
+  return new Date(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':00+07:00');
+}
+
+/** Jalan tiap 15 menit: terbitkan konten yang jadwalnya sudah lewat. */
+function cekTayang() {
+  cekVideo();
+  var kini = new Date();
+  kontenSemua_().forEach(function (k) {
+    if (k.status !== 'Siap tayang') return;
+    var w = waktuJadwal_(k.jadwal);
+    if (!w || w > kini) return;
+    try { terbitkan_(k); }
+    catch (e) {
+      setKonten_(k._baris, { status: 'Gagal', error: e.message });
+      log_('terbitkan_', 'ERROR', k.id + ': ' + e.message);
+      emailNotif_('Posting gagal', k.id + ' gagal terbit: ' + e.message);
+    }
+  });
+}
+
+function terbitkan_(k) {
+  var p = pengaturan_();
+  var ig = rahasia_('IG_USER_ID');
+  var caption = k.caption + (k.tagar ? '\n\n' + k.tagar : '');
+  var params = { media_type: 'REELS', video_url: k.mp4_url, caption: caption,
+    share_to_feed: String(p.share_to_feed).toUpperCase() === 'TRUE' ? 'true' : 'false' };
+  if (k.sound_id) params.audio_configuration = JSON.stringify({ audio_id: String(k.sound_id),
+    audio_volume: Number(p.volume_sound || 100), video_volume: Number(p.volume_video || 0) });
+  var c = graph_(ig + '/media', params, 'post');
+  setKonten_(k._baris, { creation_id: c.id });
+
+  // Tunggu container selesai diproses (maksimal ~5 menit, cek tiap 30 detik)
+  var status = '';
+  for (var i = 0; i < 10; i++) {
+    Utilities.sleep(30000);
+    status = graph_(c.id, { fields: 'status_code,status' }).status_code;
+    if (status === 'FINISHED') break;
+    if (status === 'ERROR' || status === 'EXPIRED') throw new Error('Container ' + status);
+  }
+  if (status !== 'FINISHED') throw new Error('Container belum selesai setelah 5 menit (' + status + ')');
+
+  var m = graph_(ig + '/media_publish', { creation_id: c.id }, 'post');
+  var info = graph_(m.id, { fields: 'permalink' });
+  setKonten_(k._baris, { status: 'Tayang', ig_media_id: m.id, permalink: info.permalink || '', error: '' });
+  log_('terbitkan_', 'INFO', k.id + ' tayang ' + (info.permalink || m.id));
+}
+
+// ====================== PERFORMA ======================
+
+/** Tiap Senin: tarik insight semua konten yang sudah tayang + jumlah follower. */
+function tarikPerforma() {
+  var tgl = sekarang_(), sh = sheet_('Performa');
+  var metrik = 'views,reach,likes,comments,shares,saved,reposts';
+  kontenSemua_().forEach(function (k) {
+    if (k.status !== 'Tayang' || !k.ig_media_id) return;
+    try {
+      var j = graph_(k.ig_media_id + '/insights', { metric: metrik });
+      var nilai = {};
+      (j.data || []).forEach(function (d) { nilai[d.name] = d.values && d.values[0] ? d.values[0].value : (d.total_value ? d.total_value.value : ''); });
+      sh.appendRow([tgl, k.id, k.ig_media_id, k.ekspresi, k.pilar, k.tipe, k.bentuk].concat(
+        metrik.split(',').map(function (m) { return nilai[m] !== undefined ? nilai[m] : ''; })));
+    } catch (e) { log_('tarikPerforma', 'WARN', k.id + ': ' + e.message); }
+  });
+  var f = graph_(rahasia_('IG_USER_ID'), { fields: 'followers_count' });
+  sheet_('Follower').appendRow([Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), f.followers_count]);
+}
+
+/** Data performa terbaru per konten (baris tarikan terakhir). */
+function performaTerakhir_() {
+  var v = sheet_('Performa').getDataRange().getValues().slice(1);
+  var o = {};
+  v.forEach(function (r) {
+    if (!r[1]) return;
+    o[r[1]] = { id: r[1], ekspresi: r[3], pilar: r[4], tipe: r[5], bentuk: r[6], views: +r[7] || 0, reach: +r[8] || 0,
+      likes: +r[9] || 0, comments: +r[10] || 0, shares: +r[11] || 0, saved: +r[12] || 0, reposts: +r[13] || 0 };
+  });
+  return Object.keys(o).map(function (k) { return o[k]; });
+}
+
+function ringkasKinerja_(n) {
+  var data = performaTerakhir_();
+  if (!data.length) return '';
+  var peta = {};
+  kontenSemua_().forEach(function (k) { peta[k.id] = k; });
+  return data.sort(function (a, b) { return (b.shares + b.saved) - (a.shares + a.saved); }).slice(0, n)
+    .map(function (d) { var k = peta[d.id] || {}; return '- ' + String(k.quote || '').replace(/\n+/g, ' / ') +
+      ' (share ' + d.shares + ', save ' + d.saved + ')'; }).join('\n');
+}
+
+// ====================== LAPORAN DUA MINGGUAN ======================
+
+function rata_(arr, f) { return arr.length ? arr.reduce(function (s, x) { return s + f(x); }, 0) / arr.length : 0; }
+
+function kelompok_(data, kunci, daftar) {
+  return daftar.map(function (nama) {
+    var g = data.filter(function (d) { return d[kunci] === nama; });
+    return { nama: nama, n: g.length, views: Math.round(rata_(g, function (x) { return x.views; })),
+      ss: Math.round(rata_(g, function (x) { return x.shares + x.saved; })) };
+  });
+}
+
+/** Bikin laporan Slides 6 halaman untuk siklus yang baru selesai. */
+function buatLaporan() {
+  var data = performaTerakhir_();
+  if (!data.length) { log_('buatLaporan', 'INFO', 'Belum ada data performa.'); return; }
+  var peta = {}; kontenSemua_().forEach(function (k) { peta[k.id] = k; });
+  var fol = sheet_('Follower').getDataRange().getValues().slice(1);
+  var delta = fol.length > 1 ? fol[fol.length - 1][1] - fol[Math.max(0, fol.length - 3)][1] : 0;
+
+  var top = data.slice().sort(function (a, b) { return (b.shares + b.saved) - (a.shares + a.saved); }).slice(0, 5);
+  var eks = kelompok_(data, 'ekspresi', EKSPRESI);
+  var pil = kelompok_(data, 'pilar', PILAR);
+  var tip = kelompok_(data, 'tipe', ['evergreen', 'tren']);
+  var total = { posting: data.length, views: data.reduce(function (s, x) { return s + x.views; }, 0),
+    ss: data.reduce(function (s, x) { return s + x.shares + x.saved; }, 0) };
+
+  var angka = JSON.stringify({ total: total, follower_bertambah: delta, top: top.map(function (t) {
+    return { quote: (peta[t.id] || {}).quote, shares: t.shares, saved: t.saved, views: t.views }; }),
+    ekspresi: eks, pilar: pil, tipe: tip });
+  var analisa = gemini_('Kamu analis konten Instagram untuk akun quote Gen Z i.hahihuheho. Dari angka berikut, tulis ' +
+    'analisa singkat bahasa Indonesia santai. Angka ini sudah dihitung, jangan mengarang angka lain.\n' + angka,
+    { type: 'OBJECT', properties: {
+      ringkasan: { type: 'STRING' }, top: { type: 'STRING' }, ekspresi: { type: 'STRING' },
+      pilar: { type: 'STRING' }, tipe: { type: 'STRING' },
+      rekomendasi: { type: 'ARRAY', items: { type: 'STRING' } } },
+      required: ['ringkasan', 'top', 'ekspresi', 'pilar', 'tipe', 'rekomendasi'] });
+
+  var pres = SlidesApp.create('Laporan i.hahihuheho ' + siklusSekarang_() + ' (' + Utilities.formatDate(new Date(), TZ, 'd MMM yyyy') + ')');
+  var halaman = [
+    ['Ringkasan siklus', total.posting + ' posting · ' + total.views + ' views · ' + total.ss + ' share+save · follower +' + delta + '\n\n' + analisa.ringkasan],
+    ['Top 5 (share + save)', top.map(function (t, i) { return (i + 1) + '. ' + String((peta[t.id] || {}).quote || t.id).replace(/\n+/g, ' / ') + '  —  ' + t.shares + ' share, ' + t.saved + ' save'; }).join('\n') + '\n\n' + analisa.top],
+    ['5 ekspresi', eks.map(function (e) { return e.nama + ': ' + e.n + ' posting, rata-rata ' + e.views + ' views, ' + e.ss + ' share+save'; }).join('\n') + '\n\n' + analisa.ekspresi],
+    ['5 pilar', pil.map(function (e) { return e.nama + ': ' + e.n + ' posting, rata-rata ' + e.views + ' views, ' + e.ss + ' share+save'; }).join('\n') + '\n\n' + analisa.pilar],
+    ['Evergreen vs tren', tip.map(function (e) { return e.nama + ': ' + e.n + ' posting, rata-rata ' + e.views + ' views, ' + e.ss + ' share+save'; }).join('\n') + '\n\n' + analisa.tipe],
+    ['3 rekomendasi', analisa.rekomendasi.slice(0, 3).map(function (r, i) { return (i + 1) + '. ' + r; }).join('\n\n')]
+  ];
+  pres.getSlides()[0].remove();
+  halaman.forEach(function (h) {
+    var s = pres.appendSlide(SlidesApp.PredefinedLayout.TITLE_AND_BODY);
+    s.getPlaceholder(SlidesApp.PlaceholderType.TITLE).asShape().getText().setText(h[0]);
+    s.getPlaceholder(SlidesApp.PlaceholderType.BODY).asShape().getText().setText(h[1]);
+  });
+  pres.saveAndClose();
+  var folder = DriveApp.getFileById(pengaturan_().template_slides_id).getParents().next();
+  DriveApp.getFileById(pres.getId()).moveTo(folder);
+  emailNotif_('Laporan dua mingguan siap', 'Laporan: ' + pres.getUrl());
+  return pres.getUrl();
+}
+
+// ====================== JADWAL OTOMATIS ======================
+
+/** Jalan tiap pagi jam 07:00. */
+function jalanHarian() {
+  var p = pengaturan_();
+  var hari = Utilities.formatDate(new Date(), TZ, 'u'); // 1 = Senin
+  var namaHari = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'][+hari];
+  var selisih = Math.floor((new Date() - awalSiklus_()) / 86400000);
+  var awalSiklus = selisih >= 0 && selisih % 14 === 0;
+  try {
+    if (namaHari === 'Senin') { tarikPerforma(); tarikSoundTren(); }
+    if (awalSiklus) { buatLaporan(); buatEvergreen(); }
+    if (namaHari === (p.hari_slot_tren || 'Selasa')) buatTren();
+  } catch (e) {
+    log_('jalanHarian', 'ERROR', e.message);
+    emailNotif_('Ada error di jalan harian', e.message);
+  }
+}
+
+/** Jalankan SEKALI setelah script dipasang: bikin semua pemicu waktu. */
+function pasangPemicu() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('jalanHarian').timeBased().atHour(7).everyDays(1).inTimezone(TZ).create();
+  ScriptApp.newTrigger('cekTayang').timeBased().everyMinutes(15).create();
+  log_('pasangPemicu', 'INFO', 'Pemicu terpasang');
+}
+
+/** Tes koneksi tanpa posting apa pun. Lihat hasilnya di tab Log. */
+function tesKoneksi() {
+  var hasil = [];
+  try { var a = graph_(rahasia_('IG_USER_ID'), { fields: 'username,followers_count' }); hasil.push('Meta OK: @' + a.username + ', ' + a.followers_count + ' follower'); }
+  catch (e) { hasil.push('Meta GAGAL: ' + e.message); }
+  try { hasil.push('Sound OK: ' + tarikSoundTren() + ' lagu tren'); } catch (e) { hasil.push('Sound GAGAL: ' + e.message); }
+  try { gemini_('Balas satu kata: siap'); hasil.push('Gemini OK'); } catch (e) { hasil.push('Gemini GAGAL: ' + e.message); }
+  try {
+    var r = UrlFetchApp.fetch('https://api.github.com/repos/' + rahasia_('GITHUB_REPO'),
+      { headers: { Authorization: 'Bearer ' + rahasia_('GITHUB_TOKEN') }, muteHttpExceptions: true });
+    hasil.push(r.getResponseCode() === 200 ? 'GitHub OK' : 'GitHub GAGAL: ' + r.getResponseCode());
+  } catch (e) { hasil.push('GitHub GAGAL: ' + e.message); }
+  hasil.forEach(function (h) { log_('tesKoneksi', h.indexOf('GAGAL') >= 0 ? 'ERROR' : 'INFO', h); });
+  return hasil.join('\n');
+}
+
+// ====================== DASHBOARD (WEB APP) ======================
+
+function doGet() {
+  return HtmlService.createHtmlOutput(HTML_DASHBOARD)
+    .setTitle('i.hahihuheho Studio')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+/** Data untuk dashboard. */
+function apiData() {
+  var semua = kontenSemua_().map(function (k) {
+    var o = {};
+    KOLOM.forEach(function (c) { o[c] = k[c] instanceof Date ? Utilities.formatDate(k[c], TZ, 'yyyy-MM-dd HH:mm') : String(k[c]); });
+    return o;
+  });
+  var ped = sheet_('Pedoman').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0]; });
+  var set = sheet_('Pengaturan').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0]; });
+  var riset = sheet_('Riset').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0]; }).slice(-20);
+  var log = sheet_('Log').getDataRange().getDisplayValues().slice(1).slice(-30).reverse();
+  return { konten: semua, pedoman: ped, pengaturan: set, riset: riset, log: log, siklus: siklusSekarang_() };
+}
+
+/** Gambar PNG sebagai data URI untuk pratinjau Gate 2. */
+function apiGambar(id) {
+  var k = kontenById_(id);
+  var m = String(k.png_url).match(/[-\w]{25,}/);
+  if (!m) return '';
+  var b = DriveApp.getFileById(m[0]).getBlob();
+  return 'data:image/png;base64,' + Utilities.base64Encode(b.getBytes());
+}
+
+/** Aksi dari dashboard. */
+function apiAksi(aksi, id, isi) {
+  var k = id ? kontenById_(id) : null;
+  switch (aksi) {
+    case 'setujuKonsep':      // Gate 1 / Gate 3
+      renderVisual_(id); return 'Visual sedang dibuat. Video siap dalam beberapa menit.';
+    case 'revisiKonsep':
+      revisiKonsep_(id, isi); return 'Konsep sudah ditulis ulang.';
+    case 'setujuVisual':      // Gate 2
+      setKonten_(k._baris, { status: 'Siap tayang', jadwal: isi || jadwalBerikut_() }); return 'Dijadwalkan.';
+    case 'revisiVisual':
+      setKonten_(k._baris, { status: 'Revisi', komentar_revisi: isi }); return 'Ditandai revisi.';
+    case 'tolak':
+      setKonten_(k._baris, { status: 'Manual', komentar_revisi: isi || 'ditolak' }); return 'Disingkirkan dari antrian.';
+    case 'ubahTeks':
+      var d = JSON.parse(isi);
+      setKonten_(k._baris, { quote: d.quote, caption: d.caption, tagar: d.tagar }); return 'Teks disimpan.';
+    case 'ulangTerbit':
+      setKonten_(k._baris, { status: 'Siap tayang', jadwal: jadwalBerikut_(), error: '' }); return 'Dijadwalkan ulang.';
+    case 'bikinEvergreen': buatEvergreen(); return 'Draf evergreen dibuat.';
+    case 'bikinTren': buatTren(); return 'Draf tren dibuat.';
+    case 'laporan': return 'Laporan: ' + buatLaporan();
+    case 'tes': return tesKoneksi();
+  }
+  throw new Error('Aksi tidak dikenal: ' + aksi);
+}
+
+/** Simpan Pedoman: [[bagian, isi]], versi naik 0.1. */
+function apiSimpanPedoman(baris) {
+  var sh = sheet_('Pedoman');
+  var lama = sh.getRange(2, 3).getDisplayValue() || 'v0.1';
+  var n = (parseFloat(lama.replace('v', '')) + 0.1).toFixed(1);
+  var arsip = ss_().getSheetByName('Pedoman_arsip') || ss_().insertSheet('Pedoman_arsip');
+  var lamaData = sh.getDataRange().getDisplayValues().slice(1);
+  lamaData.forEach(function (r) { arsip.appendRow([sekarang_()].concat(r)); });
+  sh.getRange(2, 1, Math.max(sh.getLastRow() - 1, 1), 3).clearContent();
+  var data = baris.filter(function (r) { return r[0]; }).map(function (r) { return [r[0], r[1], 'v' + n]; });
+  if (data.length) sh.getRange(2, 1, data.length, 3).setValues(data);
+  return 'Pedoman tersimpan sebagai v' + n;
+}
+
+/** Simpan Pengaturan: [[kunci, nilai]]. */
+function apiSimpanPengaturan(baris) {
+  var sh = sheet_('Pengaturan');
+  var v = sh.getDataRange().getDisplayValues();
+  baris.forEach(function (b) {
+    for (var i = 1; i < v.length; i++) if (v[i][0] === b[0]) { sh.getRange(i + 1, 2).setValue(b[1]); return; }
+  });
+  return 'Pengaturan tersimpan.';
+}
+
+function apiTambahRiset(sumber, isi, catatan) {
+  sheet_('Riset').appendRow([sekarang_(), sumber, isi, catatan, '', '']);
+  return 'Bahan tren ditambahkan.';
+}
+
+
+// ====================== TAMPILAN DASHBOARD ======================
+// (HTML dashboard disimpan sebagai teks supaya cukup satu file)
+var HTML_DASHBOARD = "<!DOCTYPE html>\n<html>\n<head>\n<base target=\"_top\">\n<link href=\"https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap\" rel=\"stylesheet\">\n<style>\n  :root { --bg:#1F1E1C; --kartu:#2A2926; --garis:#3A3935; --teks:#F3EFE7; --redup:#A9A398;\n    --HAHAHA:#F2B53C; --HIHIHI:#F08A6C; --HUHUHU:#7FA3C7; --HEHEHE:#B7AED6; --HOHOHO:#8DB38B; }\n  * { box-sizing:border-box; }\n  body { margin:0; background:var(--bg); color:var(--teks); font-family:'Space Mono',monospace; font-size:14px; }\n  header { display:flex; gap:6px; align-items:center; padding:14px 18px; border-bottom:1px solid var(--garis); flex-wrap:wrap; position:sticky; top:0; background:var(--bg); z-index:2; }\n  header b { margin-right:14px; }\n  nav button { background:none; border:1px solid var(--garis); color:var(--redup); padding:6px 10px; border-radius:6px; cursor:pointer; font:inherit; }\n  nav button.aktif { color:var(--teks); border-color:var(--teks); }\n  main { padding:18px; max-width:980px; margin:auto; }\n  .kartu { background:var(--kartu); border:1px solid var(--garis); border-radius:10px; padding:16px; margin-bottom:14px; }\n  .meta { color:var(--redup); font-size:12px; margin-bottom:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }\n  .chip { padding:2px 8px; border-radius:20px; color:#1F1E1C; font-weight:700; font-size:11px; }\n  .quote { white-space:pre-wrap; font-size:16px; line-height:1.5; margin:8px 0; }\n  .quote .punch { font-weight:700; }\n  textarea, input, select { width:100%; background:var(--bg); color:var(--teks); border:1px solid var(--garis); border-radius:6px; padding:8px; font:inherit; }\n  textarea { min-height:70px; }\n  .tombol { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }\n  .tombol button { padding:8px 12px; border-radius:6px; border:1px solid var(--garis); background:none; color:var(--teks); cursor:pointer; font:inherit; }\n  .tombol button.utama { background:var(--teks); color:var(--bg); border-color:var(--teks); font-weight:700; }\n  .grid2 { display:grid; grid-template-columns: 300px 1fr; gap:16px; }\n  @media (max-width:700px){ .grid2 { grid-template-columns:1fr; } }\n  img.prev, video.prev { width:100%; border-radius:8px; border:1px solid var(--garis); }\n  .kosong { color:var(--redup); text-align:center; padding:40px; }\n  table { width:100%; border-collapse:collapse; font-size:12px; }\n  td, th { border-bottom:1px solid var(--garis); padding:6px; text-align:left; vertical-align:top; }\n  #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--teks); color:var(--bg); padding:10px 16px; border-radius:8px; display:none; max-width:90%; white-space:pre-wrap; }\n  h3 { margin:6px 0 12px; }\n  .redup { color:var(--redup); font-size:12px; }\n</style>\n</head>\n<body>\n<header>\n  <b>i.hahihuheho Studio</b>\n  <nav id=\"nav\"></nav>\n</header>\n<main id=\"isi\"><div class=\"kosong\">Memuat…</div></main>\n<div id=\"toast\"></div>\n\n<script>\nvar DATA = null, HAL = 'antrian';\nvar HALAMAN = [['antrian','Antrian'],['jadwal','Jadwal'],['tren','Bahan tren'],['pedoman','Pedoman gaya'],['pengaturan','Pengaturan posting'],['log','Log']];\n\nfunction toast(t){ var e=document.getElementById('toast'); e.textContent=t; e.style.display='block'; setTimeout(function(){e.style.display='none';}, 4000); }\nfunction esc(s){ return String(s||'').replace(/[&<>\"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];}); }\nfunction muat(){ google.script.run.withSuccessHandler(function(d){ DATA=d; gambar(); }).withFailureHandler(gagal).apiData(); }\nfunction gagal(e){ toast('Error: '+(e.message||e)); }\nfunction aksi(a,id,isi,tombol){\n  if(tombol){ tombol.disabled=true; tombol.textContent='Proses…'; }\n  google.script.run.withSuccessHandler(function(m){ toast(m); muat(); }).withFailureHandler(function(e){ gagal(e); muat(); }).apiAksi(a,id,isi||'');\n}\nfunction nav(){\n  document.getElementById('nav').innerHTML = HALAMAN.map(function(h){\n    return '<button class=\"'+(HAL===h[0]?'aktif':'')+'\" onclick=\"HAL=\\''+h[0]+'\\';gambar()\">'+h[1]+'</button>'; }).join(' ');\n}\nfunction chip(e){ return '<span class=\"chip\" style=\"background:var(--'+e+')\">'+e+'</span>'; }\nfunction quoteHtml(q){\n  var b=String(q).split(/\\n\\s*\\n/); var punch=b.pop();\n  return '<div class=\"quote\">'+esc(b.join('\\n'))+(b.length?'\\n\\n':'')+'<span class=\"punch\">'+esc(punch)+'</span></div>';\n}\nfunction sound(k){\n  if(!k.sound_judul) return '<div class=\"redup\">Sound: belum ada (akan pakai sound tren teratas)</div>';\n  return '<div class=\"redup\">Sound: '+esc(k.sound_judul)+' — '+esc(k.sound_artis)+(k.sound_preview?' · <a style=\"color:inherit\" target=\"_blank\" href=\"'+esc(k.sound_preview)+'\">dengar</a>':'')+'</div>';\n}\n\nfunction gambar(){\n  nav();\n  var f = {antrian:hAntrian, jadwal:hJadwal, tren:hTren, pedoman:hPedoman, pengaturan:hPengaturan, log:hLog}[HAL];\n  document.getElementById('isi').innerHTML = f();\n  if(HAL==='antrian') muatGambar();\n}\n\n// ---------- ANTRIAN (Gate 1, 2, 3) ----------\nfunction hAntrian(){\n  var k = DATA.konten;\n  var g1 = k.filter(function(x){ return x.status==='Draft' || x.status==='Revisi'; });\n  var g2 = k.filter(function(x){ return x.status==='Visual siap'; });\n  var proses = k.filter(function(x){ return x.status==='Konsep OK'; });\n  var gagalL = k.filter(function(x){ return x.status==='Gagal'; });\n  var h = '<div class=\"tombol\" style=\"margin-bottom:16px\"><button onclick=\"aksi(\\'bikinEvergreen\\',\\'\\',\\'\\',this)\">+ Bikin draf evergreen</button>'+\n    '<button onclick=\"aksi(\\'bikinTren\\',\\'\\',\\'\\',this)\">+ Bikin draf tren</button><button onclick=\"aksi(\\'tes\\',\\'\\',\\'\\',this)\">Tes koneksi</button></div>';\n  h += '<h3>Cek konsep ('+g1.length+')</h3>';\n  h += g1.length ? g1.map(kartuKonsep).join('') : '<div class=\"kartu kosong\">Nggak ada konsep yang nunggu.</div>';\n  h += '<h3>Cek visual ('+g2.length+')</h3>';\n  h += g2.length ? g2.map(kartuVisual).join('') : '<div class=\"kartu kosong\">Nggak ada visual yang nunggu.</div>';\n  if(proses.length) h += '<h3>Lagi dibikin videonya ('+proses.length+')</h3>' + proses.map(function(x){ return '<div class=\"kartu\"><div class=\"meta\">'+chip(x.ekspresi)+x.id+'</div>'+quoteHtml(x.quote)+'<div class=\"redup\">Video biasanya jadi 2–5 menit. Halaman ini nggak perlu ditungguin.</div></div>'; }).join('');\n  if(gagalL.length) h += '<h3>Gagal terbit ('+gagalL.length+')</h3>' + gagalL.map(function(x){ return '<div class=\"kartu\"><div class=\"meta\">'+chip(x.ekspresi)+x.id+'</div>'+quoteHtml(x.quote)+'<div class=\"redup\">'+esc(x.error)+'</div><div class=\"tombol\"><button class=\"utama\" onclick=\"aksi(\\'ulangTerbit\\',\\''+x.id+'\\',\\'\\',this)\">Jadwalkan ulang</button></div></div>'; }).join('');\n  return h;\n}\nfunction kartuKonsep(x){\n  return '<div class=\"kartu\"><div class=\"meta\">'+chip(x.ekspresi)+'<span>'+esc(x.pilar)+'</span><span>· '+esc(x.bentuk)+'</span><span>· '+esc(x.tipe)+'</span><span>· '+x.id+'</span>'+(x.status==='Revisi'?'<span>· minta revisi: '+esc(x.komentar_revisi)+'</span>':'')+'</div>'+\n    quoteHtml(x.quote)+'<div class=\"redup\">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+sound(x)+\n    '<details style=\"margin-top:8px\"><summary class=\"redup\" style=\"cursor:pointer\">Edit teks sendiri</summary>'+\n    '<textarea id=\"q-'+x.id+'\">'+esc(x.quote)+'</textarea><input id=\"c-'+x.id+'\" value=\"'+esc(x.caption)+'\"><input id=\"t-'+x.id+'\" value=\"'+esc(x.tagar)+'\">'+\n    '<div class=\"tombol\"><button onclick=\"simpanTeks(\\''+x.id+'\\',this)\">Simpan teks</button></div></details>'+\n    '<textarea id=\"k-'+x.id+'\" placeholder=\"Komentar revisi (opsional)\"></textarea>'+\n    '<div class=\"tombol\"><button class=\"utama\" onclick=\"aksi(\\'setujuKonsep\\',\\''+x.id+'\\',\\'\\',this)\">Setuju, bikin visual</button>'+\n    '<button onclick=\"revisi(\\'revisiKonsep\\',\\''+x.id+'\\',this)\">Tulis ulang sesuai komentar</button>'+\n    '<button onclick=\"aksi(\\'tolak\\',\\''+x.id+'\\',\\'ditolak\\',this)\">Buang</button></div></div>';\n}\nfunction kartuVisual(x){\n  return '<div class=\"kartu grid2\"><div><video class=\"prev\" controls playsinline src=\"'+esc(x.mp4_url)+'\"></video><img class=\"prev\" data-id=\"'+x.id+'\" style=\"display:none\"></div><div>'+\n    '<div class=\"meta\">'+chip(x.ekspresi)+'<span>'+esc(x.pilar)+'</span><span>· '+x.id+'</span></div>'+quoteHtml(x.quote)+\n    '<div class=\"redup\">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+sound(x)+\n    '<label class=\"redup\" style=\"display:block;margin-top:10px\">Jadwal (kosongkan = slot kosong berikutnya)</label><input id=\"j-'+x.id+'\" placeholder=\"2027-01-05 19:00\">'+\n    '<textarea id=\"k-'+x.id+'\" placeholder=\"Komentar revisi (opsional)\"></textarea>'+\n    '<div class=\"tombol\"><button class=\"utama\" onclick=\"aksi(\\'setujuVisual\\',\\''+x.id+'\\',document.getElementById(\\'j-'+x.id+'\\').value,this)\">Setuju, jadwalkan</button>'+\n    '<button onclick=\"revisi(\\'revisiVisual\\',\\''+x.id+'\\',this)\">Minta revisi</button></div></div></div>';\n}\nfunction muatGambar(){\n  document.querySelectorAll('img.prev').forEach(function(img){\n    google.script.run.withSuccessHandler(function(u){ if(u){ img.src=u; img.style.display='block'; } }).apiGambar(img.getAttribute('data-id'));\n  });\n}\nfunction revisi(a,id,b){ var k=document.getElementById('k-'+id).value; if(!k){ toast('Isi komentar revisinya dulu.'); return; } aksi(a,id,k,b); }\nfunction simpanTeks(id,b){ aksi('ubahTeks',id,JSON.stringify({quote:document.getElementById('q-'+id).value,caption:document.getElementById('c-'+id).value,tagar:document.getElementById('t-'+id).value}),b); }\n\n// ---------- JADWAL ----------\nfunction hJadwal(){\n  var k = DATA.konten.filter(function(x){ return x.status==='Siap tayang' || x.status==='Tayang'; })\n    .sort(function(a,b){ return a.jadwal<b.jadwal?1:-1; });\n  return '<h3>Jadwal & yang sudah tayang · siklus '+DATA.siklus+'</h3><div class=\"kartu\"><table><tr><th>Jadwal</th><th>Ekspresi</th><th>Quote</th><th>Status</th></tr>'+\n    k.map(function(x){ return '<tr><td>'+esc(x.jadwal)+'</td><td>'+chip(x.ekspresi)+'</td><td>'+esc(String(x.quote).replace(/\\n+/g,' / '))+'</td><td>'+\n      (x.permalink?'<a style=\"color:inherit\" target=\"_blank\" href=\"'+esc(x.permalink)+'\">Tayang ↗</a>':esc(x.status))+'</td></tr>'; }).join('')+'</table></div>';\n}\n\n// ---------- BAHAN TREN ----------\nfunction hTren(){\n  return '<h3>Bahan tren</h3><div class=\"kartu\"><p class=\"redup\">Tempel link atau catatan tren (TikTok, X, Google Trends, obrolan tongkrongan). Draf tren dibikin otomatis tiap '+(cari('hari_slot_tren')||'Selasa')+' dari bahan yang belum dipakai.</p>'+\n    '<input id=\"r-s\" placeholder=\"Sumber (misal: TikTok)\"><textarea id=\"r-i\" placeholder=\"Link atau isi tren\"></textarea><input id=\"r-c\" placeholder=\"Catatan (opsional)\">'+\n    '<div class=\"tombol\"><button class=\"utama\" onclick=\"tambahRiset(this)\">Tambah</button></div></div>'+\n    '<div class=\"kartu\"><table><tr><th>Tanggal</th><th>Sumber</th><th>Isi</th><th>Status</th></tr>'+\n    DATA.riset.slice().reverse().map(function(r){ return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'<div class=\"redup\">'+esc(r[3])+'</div></td><td>'+esc(r[5]||'belum dipakai')+'</td></tr>'; }).join('')+'</table></div>';\n}\nfunction tambahRiset(b){ b.disabled=true;\n  google.script.run.withSuccessHandler(function(m){ toast(m); muat(); }).withFailureHandler(gagal)\n    .apiTambahRiset(document.getElementById('r-s').value, document.getElementById('r-i').value, document.getElementById('r-c').value); }\n\n// ---------- PEDOMAN ----------\nfunction hPedoman(){\n  var versi = DATA.pedoman.length ? DATA.pedoman[0][2] : '';\n  return '<h3>Pedoman gaya '+esc(versi)+'</h3><p class=\"redup\">Ini pegangan penulis. Ubah bebas; tiap simpan jadi versi baru dan versi lama diarsip.</p>'+\n    DATA.pedoman.map(function(r,i){ return '<div class=\"kartu\"><input class=\"pb\" value=\"'+esc(r[0])+'\"><textarea class=\"pi\" style=\"min-height:90px;margin-top:6px\">'+esc(r[1])+'</textarea></div>'; }).join('')+\n    '<div class=\"kartu\"><input class=\"pb\" placeholder=\"Bagian baru (misal: aturan_8)\"><textarea class=\"pi\" style=\"margin-top:6px\" placeholder=\"Isi\"></textarea></div>'+\n    '<div class=\"tombol\"><button class=\"utama\" onclick=\"simpanPedoman(this)\">Simpan pedoman</button></div>';\n}\nfunction simpanPedoman(b){ b.disabled=true;\n  var bs=document.querySelectorAll('.pb'), is=document.querySelectorAll('.pi'), rows=[];\n  for(var i=0;i<bs.length;i++) rows.push([bs[i].value, is[i].value]);\n  google.script.run.withSuccessHandler(function(m){ toast(m); muat(); }).withFailureHandler(gagal).apiSimpanPedoman(rows); }\n\n// ---------- PENGATURAN ----------\nfunction cari(k){ var r=DATA.pengaturan.filter(function(x){return x[0]===k;})[0]; return r?r[1]:''; }\nfunction hPengaturan(){\n  var sembunyi = ['template_slides_id','folder_wajah_id','versi_graph_api'];\n  return '<h3>Pengaturan posting</h3><div class=\"kartu\"><table>'+DATA.pengaturan.filter(function(r){ return sembunyi.indexOf(r[0])<0; }).map(function(r){\n    var warna = /^#[0-9A-Fa-f]{6}$/.test(r[1]) ? '<span style=\"display:inline-block;width:14px;height:14px;border-radius:50%;background:'+r[1]+';vertical-align:middle;margin-right:6px\"></span>' : '';\n    return '<tr><td style=\"width:34%\"><b>'+esc(r[0])+'</b><div class=\"redup\">'+esc(r[2])+'</div></td><td>'+warna+'<input class=\"set\" data-k=\"'+esc(r[0])+'\" value=\"'+esc(r[1])+'\"></td></tr>'; }).join('')+\n    '</table><div class=\"tombol\"><button class=\"utama\" onclick=\"simpanSet(this)\">Simpan pengaturan</button></div></div>';\n}\nfunction simpanSet(b){ b.disabled=true;\n  var rows=[]; document.querySelectorAll('.set').forEach(function(e){ rows.push([e.getAttribute('data-k'), e.value]); });\n  google.script.run.withSuccessHandler(function(m){ toast(m); muat(); }).withFailureHandler(gagal).apiSimpanPengaturan(rows); }\n\n// ---------- LOG ----------\nfunction hLog(){\n  return '<h3>Log</h3><div class=\"kartu\"><table>'+DATA.log.map(function(r){ return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td></tr>'; }).join('')+'</table>'+\n    '<div class=\"tombol\"><button onclick=\"aksi(\\'laporan\\',\\'\\',\\'\\',this)\">Bikin laporan sekarang</button></div></div>';\n}\n\nmuat();\n</script>\n</body>\n</html>\n";
