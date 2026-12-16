@@ -132,10 +132,11 @@ function kartuVisual(x){
   return '<div class="kartu grid2"><div><video class="prev" controls playsinline src="'+esc(x.mp4_url)+'"></video><img class="prev" data-id="'+x.id+'" style="display:none"></div><div>'+
     '<div class="meta">'+chip(x.ekspresi)+'<span>'+esc(x.pilar)+'</span><span>· '+x.id+'</span></div>'+quoteHtml(x.quote)+
     '<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+pilihanSound(x)+
+    '<div style="margin-top:8px"><input id="sh-'+x.id+'" placeholder="Mau lagu yang gimana? (opsional, misal: lebih sedih / lebih santai)"><div class="tombol"><button onclick="aksi(\'ulangSound\',\''+x.id+'\',document.getElementById(\'sh-'+x.id+'\').value,this)">Cari lagu lain</button></div></div>'+
     '<label class="redup" style="display:block;margin-top:10px">Jadwal tayang (otomatis slot kosong berikutnya, boleh diganti)</label><input id="j-'+x.id+'" value="'+esc(DATA.saranJadwal)+'">'+
-    '<textarea id="k-'+x.id+'" placeholder="Komentar revisi (opsional)"></textarea>'+
+    '<textarea id="k-'+x.id+'" placeholder="Komentar revisi TEKS (ubah kata-kata). Buat ganti lagu, pakai Cari lagu lain di atas."></textarea>'+
     '<div class="tombol"><button class="utama" onclick="setujuVisual(\''+x.id+'\',this)">Setuju, jadwalkan</button>'+
-    '<button onclick="revisi(\'revisiVisual\',\''+x.id+'\',this)">Minta revisi</button></div></div></div>';
+    '<button onclick="revisi(\'revisiVisual\',\''+x.id+'\',this)">Revisi teks</button></div></div></div>';
 }
 function kartuGambar(x){
   return '<div class="kartu grid2"><div><img class="prev" data-id="'+x.id+'" style="display:none"><div class="redup">Memuat gambar…</div></div><div>'+

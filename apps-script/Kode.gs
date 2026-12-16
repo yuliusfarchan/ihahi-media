@@ -337,8 +337,8 @@ function soundTren_() {
  * 3 pilihan sound untuk satu konten. Hanya dari daftar sound TREN akun (bukan musik stok),
  * diurutkan Gemini berdasarkan konteks quote. Kalau Gemini gagal: 3 tren teratas.
  */
-function opsiSound_(k) {
-  var tren = soundTren_();
+function opsiSound_(k, kecuali, petunjuk) {
+  var tren = soundTren_().filter(function (t) { return (kecuali || []).indexOf(String(t.id)) < 0; });
   if (!tren.length) return [];
   try {
     tren = tren.filter(function (t) { return t.jenis === 'potongan'; }).concat(tren.filter(function (t) { return t.jenis !== 'potongan'; }));
@@ -354,6 +354,7 @@ function opsiSound_(k) {
       'Pilih [lagu penuh] hanya kalau lagu itu langsung masuk ke bagian yang dikenal tanpa intro panjang.\n' +
       'Pilih 3 nomor yang paling pas dengan suasana dan konteks quote. Utamakan lagu yang dikenal luas di Indonesia ' +
       'dan yang judul/liriknya nyambung dengan cerita. Hindari musik stok/instrumental generik kecuali tidak ada pilihan lain. ' +
+      (petunjuk ? 'Permintaan khusus dari pemilik akun untuk pilihan kali ini: ' + petunjuk + '\n' : '') +
       'Alasan maksimal 12 kata, bahasa Indonesia santai.';
     var skema = { type: 'ARRAY', items: { type: 'OBJECT', properties: {
       nomor: { type: 'INTEGER' }, alasan: { type: 'STRING' } }, required: ['nomor', 'alasan'] } };
@@ -369,8 +370,8 @@ function opsiSound_(k) {
 }
 
 /** Isi sound_opsi dan pasang pilihan pertama sebagai sound default. */
-function pasangOpsiSound_(k) {
-  var opsi = opsiSound_(k);
+function pasangOpsiSound_(k, kecuali, petunjuk) {
+  var opsi = opsiSound_(k, kecuali, petunjuk);
   if (!opsi.length) { log_('opsiSound_', 'WARN', k.id + ': tidak ada sound tren'); return null; }
   var s = opsi[0];
   var ubah = { sound_opsi: JSON.stringify(opsi), sound_id: s.id, sound_judul: s.judul, sound_artis: s.artis, sound_preview: s.preview };
@@ -894,6 +895,11 @@ function apiAksi_(aksi, id, isi) {
       setKonten_(k._baris, ubahV);
       var judulV = ubahV.sound_judul || k.sound_judul;
       return 'Dijadwalkan ' + ubahV.jadwal + (judulV ? ' dengan sound ' + judulV : ' (tanpa sound)') + '.';
+    case 'ulangSound':        // cari 3 lagu lain, tanpa menyentuh teks/gambar/video
+      var lama = []; try { lama = JSON.parse(k.sound_opsi || '[]').map(function (o) { return String(o.id); }); } catch (e) {}
+      var hasilS = pasangOpsiSound_(k, lama, isi);
+      if (!hasilS) return 'Belum ada lagu tren lain yang bisa dipilih. Coba lagi setelah daftar tren diperbarui.';
+      return 'Dapat 3 pilihan lagu baru. Videonya tidak berubah.';
     case 'revisiVisual':
       setKonten_(k._baris, { status: 'Revisi', komentar_revisi: isi }); return 'Ditandai revisi.';
     case 'tolak':
