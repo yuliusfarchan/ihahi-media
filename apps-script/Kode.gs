@@ -291,18 +291,22 @@ function normalSound_(a, asal) {
   };
 }
 
-/** Tarik daftar sound tren (tanpa kata kunci) dan simpan ke tab Sound. */
+/** Tarik daftar sound tren (tanpa kata kunci): lagu (music) dan potongan viral (original_sound). Simpan ke tab Sound. */
 function tarikSoundTren() {
-  var j = graph_('ig_audio', { audio_type: 'music', ig_user_id: rahasia_('IG_USER_ID') });
-  var sh = sheet_('Sound'), tgl = sekarang_();
-  var daftar = daftarAudio_(j);
-  if (!daftar.length) log_('tarikSoundTren', 'WARN', 'Respons kosong: ' + JSON.stringify(j).slice(0, 800));
-  j.data = daftar;
-  (j.data || []).forEach(function (a) {
-    var s = normalSound_(a, 'tren');
-    sh.appendRow([tgl, "'" + String(s.id), s.judul, s.artis, s.durasi, s.preview, s.asal]);
+  var sh = sheet_('Sound'), tgl = sekarang_(), total = 0;
+  [['music', 'tren'], ['original_sound', 'tren-potongan']].forEach(function (jenis) {
+    try {
+      var j = graph_('ig_audio', { audio_type: jenis[0], ig_user_id: rahasia_('IG_USER_ID') });
+      var daftar = daftarAudio_(j);
+      if (!daftar.length) log_('tarikSoundTren', 'WARN', jenis[0] + ' kosong: ' + JSON.stringify(j).slice(0, 500));
+      daftar.forEach(function (a) {
+        var s = normalSound_(a, jenis[1]);
+        sh.appendRow([tgl, "'" + String(s.id), s.judul, s.artis, s.durasi, s.preview, s.asal]);
+      });
+      total += daftar.length;
+    } catch (e) { log_('tarikSoundTren', 'WARN', jenis[0] + ': ' + e.message); }
   });
-  return (j.data || []).length;
+  return total;
 }
 
 /** Sound tren 7 hari terakhir (tarik ulang kalau belum ada), tanpa yang baru dipakai. */
@@ -310,10 +314,10 @@ function soundTren_() {
   var batas = Utilities.formatDate(new Date(Date.now() - 7 * 86400000), TZ, 'yyyy-MM-dd');
   var ambil = function () {
     return sheet_('Sound').getDataRange().getDisplayValues().slice(1)
-      .filter(function (r) { return r[6] === 'tren' && r[0] >= batas; });
+      .filter(function (r) { return String(r[6]).indexOf('tren') === 0 && r[0] >= batas; });
   };
   var tren = ambil();
-  if (!tren.length) { try { tarikSoundTren(); } catch (e) { log_('tarikSoundTren', 'WARN', e.message); } tren = ambil(); }
+  if (!tren.some(function (r) { return r[6] === 'tren-potongan'; })) { try { tarikSoundTren(); } catch (e) { log_('tarikSoundTren', 'WARN', e.message); } tren = ambil(); }
   // Hindari lagu yang baru dipakai post lain (10 terakhir yang sudah dijadwalkan/tayang).
   var dipakai = kontenSemua_().filter(function (k) { return k.status === 'Tayang' || k.status === 'Siap tayang'; })
     .slice(-10).map(function (k) { return String(k.sound_id); });
@@ -323,7 +327,8 @@ function soundTren_() {
     var id = m ? m[1] : String(r[1]);
     if (lihat[id] || dipakai.indexOf(id) >= 0) return;
     lihat[id] = 1;
-    out.push({ id: id, judul: r[2], artis: r[3], preview: r[5] });
+    var dtk = Math.round(Number(String(r[4]).replace(/[^\d]/g, '')) / 1000) || 0;
+    out.push({ id: id, judul: r[2], artis: r[3], preview: r[5], jenis: r[6] === 'tren-potongan' ? 'potongan' : 'lagu', detik: dtk });
   });
   return out;
 }
@@ -336,11 +341,17 @@ function opsiSound_(k) {
   var tren = soundTren_();
   if (!tren.length) return [];
   try {
-    var daftar = tren.slice(0, 40).map(function (t, i) { return i + '. ' + t.judul + ' - ' + t.artis; }).join('\n');
+    tren = tren.filter(function (t) { return t.jenis === 'potongan'; }).concat(tren.filter(function (t) { return t.jenis !== 'potongan'; }));
+    var daftar = tren.slice(0, 50).map(function (t, i) {
+      return i + '. ' + t.judul + ' - ' + t.artis + ' [' + (t.jenis === 'potongan' ? 'potongan viral' : 'lagu penuh') + (t.detik ? ', ' + t.detik + ' dtk' : '') + ']';
+    }).join('\n');
     var prompt = 'Kamu kurator sound Reels Instagram Indonesia untuk akun quote Gen Z "i.hahihuheho".\n' +
       'Konten:\nQuote: ' + k.quote + '\nCaption: ' + k.caption + '\nPilar: ' + k.pilar + '\nEkspresi: ' + k.ekspresi +
       ' (HAHAHA lucu lepas, HIHIHI gemes/salting, HUHUHU sedih/haru, HEHEHE canggung, HOHOHO licik/sok)\n\n' +
       'Daftar sound yang sedang tren di Instagram:\n' + daftar + '\n\n' +
+      'PENTING: videonya cuma 6 detik dan Instagram selalu memutar sound dari DETIK PERTAMA. ' +
+      'Jadi utamakan [potongan viral] (biasanya sudah dipotong di bagian paling nendang) dan yang durasinya pendek. ' +
+      'Pilih [lagu penuh] hanya kalau lagu itu langsung masuk ke bagian yang dikenal tanpa intro panjang.\n' +
       'Pilih 3 nomor yang paling pas dengan suasana dan konteks quote. Utamakan lagu yang dikenal luas di Indonesia ' +
       'dan yang judul/liriknya nyambung dengan cerita. Hindari musik stok/instrumental generik kecuali tidak ada pilihan lain. ' +
       'Alasan maksimal 12 kata, bahasa Indonesia santai.';
