@@ -400,10 +400,11 @@ function bungkusDialog_(l, maks) {
 
 /** Ukuran huruf (33 turun sampai 28pt) supaya tiap baris dialog utuh.
  *  Utamakan muat satu baris; kalau tidak bisa, cukup dipatah setelah nama pembicara. */
-function ukuranPas_(barisSetup) {
+function ukuranPas_(barisSetup, dasar) {
+  dasar = dasar || TEKS.maksKarakter;
   var cek = function (bolehPatah) {
     for (var pt = TEKS.ukuranPt; pt >= 28; pt--) {
-      var maks = Math.floor(TEKS.maksKarakter * TEKS.ukuranPt / pt);
+      var maks = Math.floor(dasar * TEKS.ukuranPt / pt);
       var semua = barisSetup.every(function (l) {
         l = l.trim();
         if (l.length <= maks) return true;
@@ -443,9 +444,13 @@ function renderVisual_(id) {
   var bagian = String(k.quote).replace(/"([^"\n]*)"/g, '\u201C$1\u201D').split(/\n\s*\n/);
   var setup = bagian.length > 1 ? bagian.slice(0, -1).join('\n') : '';
   var punch = bagian[bagian.length - 1];
+  // Lebarkan kotak teks: margin kiri-kanan 8% (aman untuk potongan grid profil 3:4).
+  var lebarLama = kotak.getWidth(), lebarHal = pres.getPageWidth();
+  kotak.setLeft(lebarHal * 0.08).setWidth(lebarHal * 0.84);
+  var dasar = Math.floor(TEKS.maksKarakter * kotak.getWidth() / lebarLama);   // huruf per baris di 33pt
   // Baris dialog jangan sampai patah: kalau ada yang kepanjangan, kecilkan huruf sedikit (min 28pt).
-  var ukuran = ukuranPas_(setup ? setup.split('\n') : []);
-  var maks = Math.floor(TEKS.maksKarakter * TEKS.ukuranPt / ukuran);
+  var ukuran = ukuranPas_(setup ? setup.split('\n') : [], dasar);
+  var maks = Math.floor(dasar * TEKS.ukuranPt / ukuran);
   var paraSetup = setup ? setup.split('\n').map(function (l) { return bungkusDialog_(l.trim(), maks); }) : [];
   var paraPunch = bungkus_(punch.replace(/\n/g, ' ').trim(), maks);
 
