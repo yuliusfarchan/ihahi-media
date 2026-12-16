@@ -536,14 +536,24 @@ function kirimKeGithub_(path, bytes, pesan) {
   var repo = rahasia_('GITHUB_REPO');
   var url = 'https://api.github.com/repos/' + repo + '/contents/' + path;
   var head = { Authorization: 'Bearer ' + rahasia_('GITHUB_TOKEN'), Accept: 'application/vnd.github+json' };
-  var sha;
-  var cek = UrlFetchApp.fetch(url, { headers: head, muteHttpExceptions: true });
-  if (cek.getResponseCode() === 200) sha = JSON.parse(cek.getContentText()).sha;
-  var body = { message: pesan, content: Utilities.base64Encode(bytes) };
-  if (sha) body.sha = sha;
-  var res = UrlFetchApp.fetch(url, { method: 'put', headers: head, contentType: 'application/json',
-    payload: JSON.stringify(body), muteHttpExceptions: true });
-  if (res.getResponseCode() >= 300) throw new Error('GitHub ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 300));
+  var galat;
+  // Apps Script kadang gagal konek sesaat ("Address unavailable"): coba sampai 4x.
+  for (var i = 0; i < 4; i++) {
+    if (i) Utilities.sleep(2000 * i);
+    try {
+      var sha;
+      var cek = UrlFetchApp.fetch(url, { headers: head, muteHttpExceptions: true });
+      if (cek.getResponseCode() === 200) sha = JSON.parse(cek.getContentText()).sha;
+      var body = { message: pesan, content: Utilities.base64Encode(bytes) };
+      if (sha) body.sha = sha;
+      var res = UrlFetchApp.fetch(url, { method: 'put', headers: head, contentType: 'application/json',
+        payload: JSON.stringify(body), muteHttpExceptions: true });
+      if (res.getResponseCode() < 300) return;
+      galat = new Error('GitHub ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 300));
+      if (res.getResponseCode() < 500) throw galat;   // salah permintaan: jangan diulang
+    } catch (e) { galat = e; if (/GitHub 4\d\d/.test(String(e.message))) throw e; }
+  }
+  throw galat;
 }
 
 /** Cek apakah MP4 sudah bisa diakses publik; kalau sudah, konten pindah ke Gate 2. */
@@ -904,7 +914,10 @@ function apiAksi_(aksi, id, isi) {
       var d = JSON.parse(isi);
       setKonten_(k._baris, { quote: d.quote, caption: d.caption, tagar: d.tagar }); return 'Teks disimpan.';
     case 'setujuGambar':      // gambar oke -> bikin video
-      kirimVideo_(id); return 'Oke, video lagi dibikin. Biasanya 2–5 menit, nanti muncul di Cek visual.';
+      try { kirimVideo_(id); }
+      catch (e) { setKonten_(k._baris, { error: 'Gagal kirim ke GitHub: ' + e.message + ' (coba klik lagi)' }); throw e; }
+      setKonten_(k._baris, { error: '' });
+      return 'Oke, video lagi dibikin. Biasanya 2–5 menit, nanti muncul di Cek visual.';
     case 'ulangGambar':       // bikin ulang gambar dengan teks yang sama
       setKonten_(k._baris, { status: 'Antre visual', error: '' });
       ScriptApp.newTrigger('kerjakanVisual').timeBased().after(10 * 1000).create();
