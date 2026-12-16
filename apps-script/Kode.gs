@@ -413,15 +413,15 @@ function bungkusDialog_(l, maks) {
   return l.length <= maks ? l : bungkus_(l, maks);
 }
 
-/** Ukuran huruf (33 turun sampai 28pt) supaya semua baris dialog muat satu baris.
- *  Kalau tetap tidak muat, pakai 30pt dan biarkan tersambung ke baris berikutnya. */
+/** Ukuran huruf (33 turun sampai 26pt) supaya semua baris dialog muat satu baris.
+ *  Kalau tetap tidak muat, pakai 28pt dan biarkan tersambung ke baris berikutnya. */
 function ukuranPas_(barisSetup, dasar) {
   dasar = dasar || TEKS.maksKarakter;
-  for (var pt = TEKS.ukuranPt; pt >= 28; pt--) {
+  for (var pt = TEKS.ukuranPt; pt >= 26; pt--) {
     var maks = Math.floor(dasar * TEKS.ukuranPt / pt);
     if (barisSetup.every(function (l) { return l.trim().length <= maks; })) return pt;
   }
-  return 30;
+  return 28;
 }
 
 /** Bikin PNG 1080x1350 untuk satu konten, simpan ke Drive, kirim ke GitHub. */
@@ -450,15 +450,18 @@ function renderVisual_(id) {
   var bagian = String(k.quote).replace(/"([^"\n]*)"/g, '\u201C$1\u201D').split(/\n\s*\n/);
   var setup = bagian.length > 1 ? bagian.slice(0, -1).join('\n') : '';
   var punch = bagian[bagian.length - 1];
-  // Lebarkan kotak teks: margin kiri-kanan 8% (aman untuk potongan grid profil 3:4).
-  var lebarLama = kotak.getWidth(), lebarHal = pres.getPageWidth();
-  kotak.setLeft(lebarHal * 0.08).setWidth(lebarHal * 0.84);
-  var dasar = Math.floor(TEKS.maksKarakter * kotak.getWidth() / lebarLama);   // huruf per baris di 33pt
-  // Baris dialog jangan sampai patah: kalau ada yang kepanjangan, kecilkan huruf sedikit (min 28pt).
-  var ukuran = ukuranPas_(setup ? setup.split('\n') : [], dasar);
+  // Lebarkan kotak teks: margin kiri-kanan 6% (masih aman untuk potongan grid profil 3:4 yang ~3% per sisi).
+  var lebarHal = pres.getPageWidth();
+  kotak.setLeft(lebarHal * 0.06).setWidth(lebarHal * 0.88);
+  // Kapasitas huruf per baris dihitung dari lebar kotak (Space Mono: tiap huruf ~0,62 x ukuran huruf; inset kotak 2 x 7,2pt).
+  var dasar = Math.floor((kotak.getWidth() - 14.4) / (0.62 * TEKS.ukuranPt));   // huruf per baris di 33pt
+  var barisSetup = setup ? setup.split('\n').map(function (l) { return l.trim(); }).filter(String) : [];
+  var ukuran = ukuranPas_(barisSetup, dasar);
   var maks = Math.floor(dasar * TEKS.ukuranPt / ukuran);
-  var paraSetup = setup ? setup.split('\n').map(function (l) { return bungkusDialog_(l.trim(), maks); }) : [];
-  var paraPunch = bungkus_(punch.replace(/\n/g, ' ').trim(), maks);
+  var paraSetup = barisSetup.map(function (l) { return bungkusDialog_(l, maks); });
+  // Punch: tiap baris sesuai penulisan di konsep tetap baris sendiri; hanya yang kepanjangan yang dipatah.
+  var paraPunch = punch.split('\n').map(function (l) { return l.trim(); }).filter(String)
+    .map(function (l) { return bungkus_(l, maks); }).join('\u000b');
 
   var tr = kotak.getText();
   tr.setText(paraSetup.concat([paraPunch]).join('\n'));
