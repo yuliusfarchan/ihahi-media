@@ -118,7 +118,7 @@ function emailNotif_(judul, isi) {
 
 // ====================== GEMINI ======================
 
-function gemini_(prompt, jsonSchema) {
+function gemini_(prompt, jsonSchema, sekali) {
   var p = pengaturan_();
   var model = p.model_gemini || 'gemini-4-hydrogen';
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
@@ -131,7 +131,7 @@ function gemini_(prompt, jsonSchema) {
     body.generationConfig.responseSchema = jsonSchema;
   }
   var models = [model].concat(p.model_cadangan ? [p.model_cadangan] : []);
-  var res, tunggu = [0, 5000, 15000, 30000];
+  var res, tunggu = sekali ? [0] : [0, 5000, 15000, 30000];
   for (var t = 0; t < tunggu.length; t++) {
     if (tunggu[t]) Utilities.sleep(tunggu[t]);
     var m = models[Math.min(Math.floor(t / 2), models.length - 1)];
@@ -337,7 +337,7 @@ function opsiSound_(k) {
       'Alasan maksimal 12 kata, bahasa Indonesia santai.';
     var skema = { type: 'ARRAY', items: { type: 'OBJECT', properties: {
       nomor: { type: 'INTEGER' }, alasan: { type: 'STRING' } }, required: ['nomor', 'alasan'] } };
-    var hasil = gemini_(prompt, skema), out = [], pakai = {};
+    var hasil = gemini_(prompt, skema, true), out = [], pakai = {};
     hasil.forEach(function (h) {
       var t = tren[h.nomor];
       if (t && !pakai[t.id] && out.length < 3) { pakai[t.id] = 1; t.alasan = h.alasan; out.push(t); }
@@ -383,7 +383,9 @@ function bungkus_(teks, maks) {
 function renderVisual_(id) {
   var k = kontenById_(id);
   var p = pengaturan_();
+  log_('renderVisual_', 'INFO', id + ': mulai, pilih sound');
   try { pasangOpsiSound_(k); } catch (e) { log_('opsiSound_', 'WARN', e.message); }
+  log_('renderVisual_', 'INFO', id + ': sound beres, bikin gambar');
   var idx = EKSPRESI.indexOf(k.ekspresi);
   if (idx < 0) throw new Error('Ekspresi tidak dikenal: ' + k.ekspresi);
 
@@ -518,10 +520,34 @@ function kerjakanAntrian() {
   });
 }
 
+/** Kerjakan konsep berstatus "Antre visual" di belakang layar (dipanggil pemicu sekali jalan + cekTayang). */
+function kerjakanVisual() {
+  var kunci = LockService.getScriptLock();
+  if (!kunci.tryLock(1000)) return;
+  var mulai = Date.now();
+  try {
+    kontenSemua_().forEach(function (k) {
+      if (k.status !== 'Antre visual' || Date.now() - mulai > 240000) return;
+      try { renderVisual_(k.id); }
+      catch (e) {
+        setKonten_(k._baris, { status: 'Draft', error: 'Visual gagal: ' + e.message });
+        log_('kerjakanVisual', 'ERROR', k.id + ': ' + e.message);
+        emailNotif_('Visual gagal dibuat', k.id + ': ' + e.message);
+      }
+    });
+  } finally {
+    kunci.releaseLock();
+    ScriptApp.getProjectTriggers().forEach(function (t) {
+      if (t.getHandlerFunction() === 'kerjakanVisual') ScriptApp.deleteTrigger(t);
+    });
+  }
+}
+
 /** Jalan tiap 15 menit: terbitkan konten yang jadwalnya sudah lewat. */
 function cekTayang() {
   var pr = PropertiesService.getScriptProperties();
   if (pr.getProperty('ANTRIAN_evergreen') !== null || pr.getProperty('ANTRIAN_tren') !== null) kerjakanAntrian();
+  if (kontenSemua_().some(function (k) { return k.status === 'Antre visual'; })) kerjakanVisual();
   cekVideo();
   var kini = new Date();
   kontenSemua_().forEach(function (k) {
@@ -754,7 +780,9 @@ function apiAksi_(aksi, id, isi) {
   var k = id ? kontenById_(id) : null;
   switch (aksi) {
     case 'setujuKonsep':      // Gate 1 / Gate 3
-      renderVisual_(id); return 'Visual sedang dibuat. Video siap dalam beberapa menit.';
+      setKonten_(k._baris, { status: 'Antre visual', error: '' });
+      ScriptApp.newTrigger('kerjakanVisual').timeBased().after(10 * 1000).create();
+      return 'Oke, visual lagi dibikin di belakang (pilih sound, gambar, video). Sekitar 5–15 menit, halaman ini nggak perlu ditungguin.';
     case 'revisiKonsep':
       revisiKonsep_(id, isi); return 'Konsep sudah ditulis ulang.';
     case 'setujuVisual':      // Gate 2

@@ -94,7 +94,7 @@ function hAntrian(){
   var k = DATA.konten;
   var g1 = k.filter(function(x){ return x.status==='Draft' || x.status==='Revisi'; });
   var g2 = k.filter(function(x){ return x.status==='Visual siap'; });
-  var proses = k.filter(function(x){ return x.status==='Konsep OK'; });
+  var proses = k.filter(function(x){ return x.status==='Konsep OK' || x.status==='Antre visual'; });
   var gagalL = k.filter(function(x){ return x.status==='Gagal'; });
   var h = '<div class="tombol" style="margin-bottom:16px"><button onclick="aksi(\'bikinEvergreen\',\'\',\'\',this)">+ Bikin draf evergreen</button>'+
     '<button onclick="aksi(\'bikinTren\',\'\',\'\',this)">+ Bikin draf tren</button><button onclick="aksi(\'tes\',\'\',\'\',this)">Tes koneksi</button></div>';
@@ -102,12 +102,13 @@ function hAntrian(){
   h += g1.length ? g1.map(kartuKonsep).join('') : '<div class="kartu kosong">Nggak ada konsep yang nunggu.</div>';
   h += '<h3>Cek visual ('+g2.length+')</h3>';
   h += g2.length ? g2.map(kartuVisual).join('') : '<div class="kartu kosong">Nggak ada visual yang nunggu.</div>';
-  if(proses.length) h += '<h3>Lagi dibikin videonya ('+proses.length+')</h3>' + proses.map(function(x){ return '<div class="kartu"><div class="meta">'+chip(x.ekspresi)+x.id+'</div>'+quoteHtml(x.quote)+'<div class="redup">Video biasanya jadi 2–5 menit. Halaman ini nggak perlu ditungguin.</div></div>'; }).join('');
+  if(proses.length) h += '<h3>Lagi dibikin videonya ('+proses.length+')</h3>' + proses.map(function(x){ return '<div class="kartu"><div class="meta">'+chip(x.ekspresi)+x.id+'</div>'+quoteHtml(x.quote)+'<div class="redup">'+(x.status==='Antre visual'?'Lagi milih sound dan bikin gambar.':'Gambar jadi, video lagi dirender.')+' Biasanya beres 5–15 menit. Halaman ini nggak perlu ditungguin.</div></div>'; }).join('');
   if(gagalL.length) h += '<h3>Gagal terbit ('+gagalL.length+')</h3>' + gagalL.map(function(x){ return '<div class="kartu"><div class="meta">'+chip(x.ekspresi)+x.id+'</div>'+quoteHtml(x.quote)+'<div class="redup">'+esc(x.error)+'</div><div class="tombol"><button class="utama" onclick="aksi(\'ulangTerbit\',\''+x.id+'\',\'\',this)">Jadwalkan ulang</button></div></div>'; }).join('');
   return h;
 }
 function kartuKonsep(x){
   return '<div class="kartu"><div class="meta">'+chip(x.ekspresi)+'<span>'+esc(x.pilar)+'</span><span>· '+esc(x.bentuk)+'</span><span>· '+esc(x.tipe)+'</span><span>· '+x.id+'</span>'+(x.status==='Revisi'?'<span>· minta revisi: '+esc(x.komentar_revisi)+'</span>':'')+'</div>'+
+    (x.error?'<div class="redup" style="color:#F08A6C">'+esc(x.error)+'</div>':'')+
     quoteHtml(x.quote)+'<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+sound(x)+
     '<details style="margin-top:8px"><summary class="redup" style="cursor:pointer">Edit teks sendiri</summary>'+
     '<textarea id="q-'+x.id+'">'+esc(x.quote)+'</textarea><input id="c-'+x.id+'" value="'+esc(x.caption)+'"><input id="t-'+x.id+'" value="'+esc(x.tagar)+'">'+
