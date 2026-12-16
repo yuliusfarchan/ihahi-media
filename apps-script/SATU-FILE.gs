@@ -390,6 +390,33 @@ function bungkus_(teks, maks) {
   return baris.join('\u000b'); // \u000b = ganti baris tanpa paragraf baru di Slides
 }
 
+/** Dialog kepanjangan: patahkan setelah nama pembicara ("Dosen:" / "“kalimat utuh”") kalau kalimatnya muat. */
+function bungkusDialog_(l, maks) {
+  if (l.length <= maks) return l;
+  var m = l.match(/^([^:\u201C]{1,20}:)\s+(\u201C.*)$/);
+  if (m && m[2].length <= maks) return m[1] + '\u000b' + m[2];
+  return bungkus_(l, maks);
+}
+
+/** Ukuran huruf (33 turun sampai 28pt) supaya tiap baris dialog utuh.
+ *  Utamakan muat satu baris; kalau tidak bisa, cukup dipatah setelah nama pembicara. */
+function ukuranPas_(barisSetup) {
+  var cek = function (bolehPatah) {
+    for (var pt = TEKS.ukuranPt; pt >= 28; pt--) {
+      var maks = Math.floor(TEKS.maksKarakter * TEKS.ukuranPt / pt);
+      var semua = barisSetup.every(function (l) {
+        l = l.trim();
+        if (l.length <= maks) return true;
+        var m = bolehPatah && l.match(/^([^:\u201C]{1,20}:)\s+(\u201C.*)$/);
+        return !!(m && m[2].length <= maks);
+      });
+      if (semua) return pt;
+    }
+    return 0;
+  };
+  return cek(false) || cek(true) || TEKS.ukuranPt;
+}
+
 /** Bikin PNG 1080x1350 untuk satu konten, simpan ke Drive, kirim ke GitHub. */
 
 function renderVisual_(id) {
@@ -415,12 +442,15 @@ function renderVisual_(id) {
   var bagian = String(k.quote).replace(/"([^"\n]*)"/g, '\u201C$1\u201D').split(/\n\s*\n/);
   var setup = bagian.length > 1 ? bagian.slice(0, -1).join('\n') : '';
   var punch = bagian[bagian.length - 1];
-  var paraSetup = setup ? setup.split('\n').map(function (l) { return bungkus_(l.trim(), TEKS.maksKarakter); }) : [];
-  var paraPunch = bungkus_(punch.replace(/\n/g, ' ').trim(), TEKS.maksKarakter);
+  // Baris dialog jangan sampai patah: kalau ada yang kepanjangan, kecilkan huruf sedikit (min 28pt).
+  var ukuran = ukuranPas_(setup ? setup.split('\n') : []);
+  var maks = Math.floor(TEKS.maksKarakter * TEKS.ukuranPt / ukuran);
+  var paraSetup = setup ? setup.split('\n').map(function (l) { return bungkusDialog_(l.trim(), maks); }) : [];
+  var paraPunch = bungkus_(punch.replace(/\n/g, ' ').trim(), maks);
 
   var tr = kotak.getText();
   tr.setText(paraSetup.concat([paraPunch]).join('\n'));
-  tr.getTextStyle().setFontFamily(p.font || 'Space Mono').setFontSize(TEKS.ukuranPt).setBold(false)
+  tr.getTextStyle().setFontFamily(p.font || 'Space Mono').setFontSize(ukuran).setBold(false)
     .setForegroundColor(p.warna_teks || '#F3EFE7');
   var paras = tr.getParagraphs();
   var akhir = paras[paras.length - 1];
