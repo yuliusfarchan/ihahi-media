@@ -678,7 +678,10 @@ function jalanHarian() {
   var selisih = Math.floor((new Date() - awalSiklus_()) / 86400000);
   var awalSiklus = selisih >= 0 && selisih % 14 === 0;
   try {
-    if (namaHari === 'Senin') { tarikPerforma(); tarikSoundTren(); }
+    // Performa per post = angka lifetime (total sejak tayang) dari Meta, diperbarui tiap N hari.
+    var tiap = Math.max(1, +p.interval_performa_hari || 3);
+    if (Math.floor(Date.now() / 86400000) % tiap === 0) tarikPerforma();
+    if (namaHari === 'Senin') tarikSoundTren();
     if (awalSiklus) { buatLaporan(); buatEvergreen(); }
     if (namaHari === (p.hari_slot_tren || 'Selasa')) buatTren();
   } catch (e) {
