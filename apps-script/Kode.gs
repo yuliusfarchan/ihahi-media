@@ -465,16 +465,50 @@ function renderVisual_(id) {
   var filePng = folder.createFile(png);
   salinan.setTrashed(true);
 
+  // Gambar dulu dicek di dashboard ("Cek gambar"); video baru dibikin setelah gambar disetujui.
+  var masih = kontenById_(id).status === 'Antre visual';   // kalau dibatalkan selagi diproses, jangan timpa
+  setKonten_(k._baris, masih ? { png_url: filePng.getUrl(), mp4_url: '', status: 'Cek gambar', error: '' }
+    : { png_url: filePng.getUrl(), mp4_url: '' });
+  log_('renderVisual_', 'INFO', id + ': gambar jadi, menunggu dicek');
+  return filePng.getId();
+}
+
+/** Gambar disetujui: kirim PNG ke GitHub untuk dirender jadi video. */
+function kirimVideo_(id) {
+  var k = kontenById_(id);
+  var m = String(k.png_url).match(/[-\w]{25,}/);
+  if (!m) throw new Error('Gambar belum ada');
+  var bytes = DriveApp.getFileById(m[0]).getBlob().getBytes();
   // Nama berversi: tiap render (termasuk revisi) dapat video baru, bukan video lama.
   var berkas = id + '-' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss');
-  kirimKeGithub_('png/' + berkas + '.png', png.getBytes(), 'png ' + berkas);
+  kirimKeGithub_('png/' + berkas + '.png', bytes, 'png ' + berkas);
   var repo = rahasia_('GITHUB_REPO').split('/');
   var mp4 = 'https://' + repo[0].toLowerCase() + '.github.io/' + repo[1] + '/mp4/' + berkas + '.mp4';
-  // Kalau dibatalkan selagi diproses, jangan timpa statusnya.
-  var masih = kontenById_(id).status === 'Antre visual';
-  setKonten_(k._baris, masih ? { png_url: filePng.getUrl(), mp4_url: mp4, status: 'Konsep OK', error: '' }
-    : { png_url: filePng.getUrl(), mp4_url: mp4 });
-  return filePng.getId();
+  setKonten_(k._baris, { mp4_url: mp4, status: 'Konsep OK', error: '' });
+  PropertiesService.getScriptProperties().setProperty('CEK_VIDEO_SISA', '10');
+  jadwalkanCekVideo_(2);
+}
+
+/** Cek video lebih sering (tiap 2 menit, maks 10x) setelah gambar dikirim, tanpa nunggu siklus 15 menit. */
+function jadwalkanCekVideo_(menit) {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'cekVideoSegera') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('cekVideoSegera').timeBased().after(menit * 60 * 1000).create();
+}
+
+function cekVideoSegera() {
+  var pr = PropertiesService.getScriptProperties();
+  var sisa = Number(pr.getProperty('CEK_VIDEO_SISA') || 0) - 1;
+  cekVideo();
+  var masihAda = kontenSemua_().some(function (k) { return k.status === 'Konsep OK'; });
+  if (masihAda && sisa > 0) { pr.setProperty('CEK_VIDEO_SISA', String(sisa)); jadwalkanCekVideo_(2); }
+  else {
+    pr.deleteProperty('CEK_VIDEO_SISA');
+    ScriptApp.getProjectTriggers().forEach(function (t) {
+      if (t.getHandlerFunction() === 'cekVideoSegera') ScriptApp.deleteTrigger(t);
+    });
+  }
 }
 
 function folderRender_() {
@@ -850,8 +884,14 @@ function apiAksi_(aksi, id, isi) {
     case 'ubahTeks':
       var d = JSON.parse(isi);
       setKonten_(k._baris, { quote: d.quote, caption: d.caption, tagar: d.tagar }); return 'Teks disimpan.';
+    case 'setujuGambar':      // gambar oke -> bikin video
+      kirimVideo_(id); return 'Oke, video lagi dibikin. Biasanya 2–5 menit, nanti muncul di Cek visual.';
+    case 'ulangGambar':       // bikin ulang gambar dengan teks yang sama
+      setKonten_(k._baris, { status: 'Antre visual', error: '' });
+      ScriptApp.newTrigger('kerjakanVisual').timeBased().after(10 * 1000).create();
+      return 'Gambar lagi dibikin ulang, sekitar 1–2 menit.';
     case 'batal':             // tombol "Batalkan": balik ke tahap sebelumnya
-      if (k.status === 'Antre visual' || k.status === 'Konsep OK') {
+      if (k.status === 'Antre visual' || k.status === 'Konsep OK' || k.status === 'Cek gambar') {
         setKonten_(k._baris, { status: k.komentar_revisi ? 'Revisi' : 'Draft' }); return 'Dibatalkan. Konsep balik ke Cek konsep.'; }
       if (k.status === 'Siap tayang') { setKonten_(k._baris, { status: 'Visual siap', jadwal: '' }); return 'Jadwal dibatalkan. Balik ke Cek visual.'; }
       if (k.status === 'Revisi' || k.status === 'Manual') { setKonten_(k._baris, { status: k.png_url ? 'Visual siap' : 'Draft' }); return 'Dibatalkan.'; }

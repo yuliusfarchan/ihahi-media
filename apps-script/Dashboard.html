@@ -48,7 +48,15 @@ var HALAMAN = [['antrian','Antrian'],['jadwal','Jadwal'],['tren','Bahan tren'],[
 
 function toast(t){ var e=document.getElementById('toast'); e.textContent=t; e.style.display='block'; e.onclick=function(){e.style.display='none';}; clearTimeout(window._tt); window._tt=setTimeout(function(){e.style.display='none';}, 15000); }
 function esc(s){ return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
-function muat(){ google.script.run.withSuccessHandler(function(d){ DATA=d; gambar(); }).withFailureHandler(gagal).apiData(); }
+function muat(){ google.script.run.withSuccessHandler(function(d){ DATA=d; gambar(); jagaSegar(); }).withFailureHandler(gagal).apiData(); }
+// Selama ada yang diproses, halaman ngecek sendiri tiap 30 detik (kecuali lagi ngetik).
+function jagaSegar(){
+  clearTimeout(window._segar);
+  var ada = DATA.konten.some(function(x){ return x.status==='Antre visual' || x.status==='Konsep OK'; });
+  if(ada) window._segar = setTimeout(function(){
+    var a=document.activeElement; if(a && (a.tagName==='TEXTAREA'||a.tagName==='INPUT') && a.value){ jagaSegar(); return; }
+    if(HAL==='antrian') muat(); else jagaSegar(); }, 30000);
+}
 function gagal(e){ toast('Error: '+(e.message||e)); }
 function aksi(a,id,isi,tombol){
   if(tombol){ tombol.disabled=true; tombol.textContent='Proses…'; }
@@ -95,14 +103,16 @@ function hAntrian(){
   var g1 = k.filter(function(x){ return x.status==='Draft' || x.status==='Revisi'; });
   var g2 = k.filter(function(x){ return x.status==='Visual siap'; });
   var proses = k.filter(function(x){ return x.status==='Konsep OK' || x.status==='Antre visual'; });
+  var cg = k.filter(function(x){ return x.status==='Cek gambar'; });
   var gagalL = k.filter(function(x){ return x.status==='Gagal'; });
   var h = '<div class="tombol" style="margin-bottom:16px"><button onclick="aksi(\'bikinEvergreen\',\'\',\'\',this)">+ Bikin draf evergreen</button>'+
     '<button onclick="aksi(\'bikinTren\',\'\',\'\',this)">+ Bikin draf tren</button><button onclick="aksi(\'tes\',\'\',\'\',this)">Tes koneksi</button></div>';
   h += '<h3>Cek konsep ('+g1.length+')</h3>';
   h += g1.length ? g1.map(kartuKonsep).join('') : '<div class="kartu kosong">Nggak ada konsep yang nunggu.</div>';
+  if(cg.length) h += '<h3>Cek gambar ('+cg.length+')</h3>' + cg.map(kartuGambar).join('');
   h += '<h3>Cek visual ('+g2.length+')</h3>';
   h += g2.length ? g2.map(kartuVisual).join('') : '<div class="kartu kosong">Nggak ada visual yang nunggu.</div>';
-  if(proses.length) h += '<h3>Lagi dibikin videonya ('+proses.length+')</h3>' + proses.map(function(x){ return '<div class="kartu"><div class="meta">'+chip(x.ekspresi)+x.id+'</div>'+quoteHtml(x.quote)+'<div class="redup">'+(x.status==='Antre visual'?'Lagi milih sound dan bikin gambar.':'Gambar jadi, video lagi dirender.')+' Biasanya beres 5–15 menit. Halaman ini nggak perlu ditungguin.</div><div class="tombol"><button onclick="aksi(\'batal\',\''+x.id+'\',\'\',this)">Batalkan, balik ke Cek konsep</button></div></div>'; }).join('');
+  if(proses.length) h += '<h3>Lagi dibikin videonya ('+proses.length+')</h3>' + proses.map(function(x){ return '<div class="kartu"><div class="meta">'+chip(x.ekspresi)+x.id+'</div>'+quoteHtml(x.quote)+'<div class="redup">'+(x.status==='Antre visual'?'Lagi milih sound dan bikin gambar, sekitar 1–2 menit.':'Video lagi dirender, biasanya 2–5 menit.')+' Halaman ini otomatis ke-update.</div><div class="tombol"><button onclick="aksi(\'batal\',\''+x.id+'\',\'\',this)">Batalkan, balik ke Cek konsep</button></div></div>'; }).join('');
   if(gagalL.length) h += '<h3>Gagal terbit ('+gagalL.length+')</h3>' + gagalL.map(function(x){ return '<div class="kartu"><div class="meta">'+chip(x.ekspresi)+x.id+'</div>'+quoteHtml(x.quote)+'<div class="redup">'+esc(x.error)+'</div><div class="tombol"><button class="utama" onclick="aksi(\'ulangTerbit\',\''+x.id+'\',\'\',this)">Jadwalkan ulang</button></div></div>'; }).join('');
   return h;
 }
@@ -127,9 +137,19 @@ function kartuVisual(x){
     '<div class="tombol"><button class="utama" onclick="setujuVisual(\''+x.id+'\',this)">Setuju, jadwalkan</button>'+
     '<button onclick="revisi(\'revisiVisual\',\''+x.id+'\',this)">Minta revisi</button></div></div></div>';
 }
+function kartuGambar(x){
+  return '<div class="kartu grid2"><div><img class="prev" data-id="'+x.id+'" style="display:none"><div class="redup">Memuat gambar…</div></div><div>'+
+    '<div class="meta">'+chip(x.ekspresi)+'<span>'+esc(x.pilar)+'</span><span>· '+x.id+'</span></div>'+quoteHtml(x.quote)+
+    '<div class="redup">Cek tata letaknya dulu. Video baru dibikin setelah lo setuju.</div>'+
+    '<textarea id="k-'+x.id+'" placeholder="Komentar revisi teks (opsional)"></textarea>'+
+    '<div class="tombol"><button class="utama" onclick="aksi(\'setujuGambar\',\''+x.id+'\',\'\',this)">Gambar oke, bikin video</button>'+
+    '<button onclick="revisi(\'revisiVisual\',\''+x.id+'\',this)">Revisi teks</button>'+
+    '<button onclick="aksi(\'ulangGambar\',\''+x.id+'\',\'\',this)">Bikin ulang gambar</button>'+
+    '<button onclick="aksi(\'batal\',\''+x.id+'\',\'\',this)">Batalkan</button></div></div></div>';
+}
 function muatGambar(){
   document.querySelectorAll('img.prev').forEach(function(img){
-    google.script.run.withSuccessHandler(function(u){ if(u){ img.src=u; img.style.display='block'; } }).apiGambar(img.getAttribute('data-id'));
+    google.script.run.withSuccessHandler(function(u){ if(u){ img.src=u; img.style.display='block'; var n=img.nextElementSibling; if(n&&n.className==='redup') n.style.display='none'; } }).apiGambar(img.getAttribute('data-id'));
   });
 }
 function revisi(a,id,b){ var k=document.getElementById('k-'+id).value; if(!k){ toast('Isi komentar revisinya dulu.'); return; } aksi(a,id,k,b); }
