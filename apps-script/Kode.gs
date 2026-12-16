@@ -383,7 +383,12 @@ function pasangOpsiSound_(k, kecuali, petunjuk) {
 
 /** Bungkus teks per baris maksimal N karakter, tanpa kata yatim di baris terakhir. */
 function bungkus_(teks, maks) {
-  var kata = teks.split(/\s+/).filter(String), baris = [], cur = '';
+  // Nama pembicara ("Manajer:") selalu satu baris dengan kata pertama kalimatnya.
+  var asli = teks.split(/\s+/).filter(String), kata = [];
+  for (var i = 0; i < asli.length; i++) {
+    if (/:$/.test(asli[i]) && i + 1 < asli.length) { kata.push(asli[i] + ' ' + asli[i + 1]); i++; } else kata.push(asli[i]);
+  }
+  var baris = [], cur = '';
   kata.forEach(function (w) {
     var c = cur ? cur + ' ' + w : w;
     if (c.length <= maks) cur = c; else { if (cur) baris.push(cur); cur = w; }
@@ -393,39 +398,30 @@ function bungkus_(teks, maks) {
     var a = baris[baris.length - 2].split(' ');
     if (a.length > 1) {
       var w = a.pop();
-      baris[baris.length - 2] = a.join(' ');
-      baris[baris.length - 1] = w + ' ' + baris[baris.length - 1];
+      var sisa = a.join(' ');
+      if (!/:$/.test(sisa)) {
+        baris[baris.length - 2] = sisa;
+        baris[baris.length - 1] = w + ' ' + baris[baris.length - 1];
+      }
     }
   }
   return baris.join('\u000b'); // \u000b = ganti baris tanpa paragraf baru di Slides
 }
 
-/** Dialog kepanjangan: patahkan setelah nama pembicara ("Dosen:" / "“kalimat utuh”") kalau kalimatnya muat. */
+/** Dialog: sedapat mungkin satu baris; kalau kepanjangan, lanjut ke baris berikutnya (nama pembicara tetap sebaris dengan kata pertamanya). */
 function bungkusDialog_(l, maks) {
-  if (l.length <= maks) return l;
-  var m = l.match(/^([^:\u201C]{1,20}:)\s+(\u201C.*)$/);
-  if (m && m[2].length <= maks) return m[1] + '\u000b' + m[2];
-  return bungkus_(l, maks);
+  return l.length <= maks ? l : bungkus_(l, maks);
 }
 
-/** Ukuran huruf (33 turun sampai 28pt) supaya tiap baris dialog utuh.
- *  Utamakan muat satu baris; kalau tidak bisa, cukup dipatah setelah nama pembicara. */
+/** Ukuran huruf (33 turun sampai 28pt) supaya semua baris dialog muat satu baris.
+ *  Kalau tetap tidak muat, pakai 30pt dan biarkan tersambung ke baris berikutnya. */
 function ukuranPas_(barisSetup, dasar) {
   dasar = dasar || TEKS.maksKarakter;
-  var cek = function (bolehPatah) {
-    for (var pt = TEKS.ukuranPt; pt >= 28; pt--) {
-      var maks = Math.floor(dasar * TEKS.ukuranPt / pt);
-      var semua = barisSetup.every(function (l) {
-        l = l.trim();
-        if (l.length <= maks) return true;
-        var m = bolehPatah && l.match(/^([^:\u201C]{1,20}:)\s+(\u201C.*)$/);
-        return !!(m && m[2].length <= maks);
-      });
-      if (semua) return pt;
-    }
-    return 0;
-  };
-  return cek(false) || cek(true) || TEKS.ukuranPt;
+  for (var pt = TEKS.ukuranPt; pt >= 28; pt--) {
+    var maks = Math.floor(dasar * TEKS.ukuranPt / pt);
+    if (barisSetup.every(function (l) { return l.trim().length <= maks; })) return pt;
+  }
+  return 30;
 }
 
 /** Bikin PNG 1080x1350 untuk satu konten, simpan ke Drive, kirim ke GitHub. */
