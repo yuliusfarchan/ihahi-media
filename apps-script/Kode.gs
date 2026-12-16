@@ -465,6 +465,13 @@ function renderVisual_(id) {
   var paraPunch = punch.split('\n').map(function (l) { return l.trim(); }).filter(String)
     .map(function (l) { return bungkus_(l, maks); }).join('\u000b');
 
+  // Blok teks diletakkan di tengah: lebar kotak = baris terpanjang, jarak kiri = jarak kanan.
+  var semuaBaris = paraSetup.concat([paraPunch]).join('\n').split(/[\n\u000b]/);
+  var terpanjang = Math.max.apply(null, semuaBaris.map(function (l) { return l.length; }));
+  var lebarBlok = Math.min(terpanjang * 0.62 * ukuran + 14.4 + 6, lebarHal * 0.88);
+  // +15pt: kotak sengaja sedikit lebih lebar dari teks (biar nggak patah sendiri), jadi geser kanan supaya ruang kiri = kanan (diukur dari hasil render).
+  kotak.setLeft((lebarHal - lebarBlok) / 2 + 15).setWidth(lebarBlok);
+
   var tr = kotak.getText();
   tr.setText(paraSetup.concat([paraPunch]).join('\n'));
   tr.getTextStyle().setFontFamily(p.font || 'Space Mono').setFontSize(ukuran).setBold(false)
