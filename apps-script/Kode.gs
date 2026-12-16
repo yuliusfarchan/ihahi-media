@@ -428,7 +428,10 @@ function renderVisual_(id) {
   kirimKeGithub_('png/' + id + '.png', png.getBytes(), 'png ' + id);
   var repo = rahasia_('GITHUB_REPO').split('/');
   var mp4 = 'https://' + repo[0].toLowerCase() + '.github.io/' + repo[1] + '/mp4/' + id + '.mp4';
-  setKonten_(k._baris, { png_url: filePng.getUrl(), mp4_url: mp4, status: 'Konsep OK', error: '' });
+  // Kalau dibatalkan selagi diproses, jangan timpa statusnya.
+  var masih = kontenById_(id).status === 'Antre visual';
+  setKonten_(k._baris, masih ? { png_url: filePng.getUrl(), mp4_url: mp4, status: 'Konsep OK', error: '' }
+    : { png_url: filePng.getUrl(), mp4_url: mp4 });
   return filePng.getId();
 }
 
@@ -805,6 +808,12 @@ function apiAksi_(aksi, id, isi) {
     case 'ubahTeks':
       var d = JSON.parse(isi);
       setKonten_(k._baris, { quote: d.quote, caption: d.caption, tagar: d.tagar }); return 'Teks disimpan.';
+    case 'batal':             // tombol "Batalkan": balik ke tahap sebelumnya
+      if (k.status === 'Antre visual' || k.status === 'Konsep OK') {
+        setKonten_(k._baris, { status: k.komentar_revisi ? 'Revisi' : 'Draft' }); return 'Dibatalkan. Konsep balik ke Cek konsep.'; }
+      if (k.status === 'Siap tayang') { setKonten_(k._baris, { status: 'Visual siap', jadwal: '' }); return 'Jadwal dibatalkan. Balik ke Cek visual.'; }
+      if (k.status === 'Revisi' || k.status === 'Manual') { setKonten_(k._baris, { status: k.png_url ? 'Visual siap' : 'Draft' }); return 'Dibatalkan.'; }
+      return 'Status ' + k.status + ' tidak bisa dibatalkan.';
     case 'ulangTerbit':
       setKonten_(k._baris, { status: 'Siap tayang', jadwal: jadwalBerikut_(), error: '' }); return 'Dijadwalkan ulang.';
     case 'bikinEvergreen': antre_('evergreen'); return 'Oke, draf evergreen lagi dibikin di belakang. Lo bakal dapet email kalau udah jadi, nggak usah ditungguin.';

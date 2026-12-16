@@ -102,7 +102,7 @@ function hAntrian(){
   h += g1.length ? g1.map(kartuKonsep).join('') : '<div class="kartu kosong">Nggak ada konsep yang nunggu.</div>';
   h += '<h3>Cek visual ('+g2.length+')</h3>';
   h += g2.length ? g2.map(kartuVisual).join('') : '<div class="kartu kosong">Nggak ada visual yang nunggu.</div>';
-  if(proses.length) h += '<h3>Lagi dibikin videonya ('+proses.length+')</h3>' + proses.map(function(x){ return '<div class="kartu"><div class="meta">'+chip(x.ekspresi)+x.id+'</div>'+quoteHtml(x.quote)+'<div class="redup">'+(x.status==='Antre visual'?'Lagi milih sound dan bikin gambar.':'Gambar jadi, video lagi dirender.')+' Biasanya beres 5–15 menit. Halaman ini nggak perlu ditungguin.</div></div>'; }).join('');
+  if(proses.length) h += '<h3>Lagi dibikin videonya ('+proses.length+')</h3>' + proses.map(function(x){ return '<div class="kartu"><div class="meta">'+chip(x.ekspresi)+x.id+'</div>'+quoteHtml(x.quote)+'<div class="redup">'+(x.status==='Antre visual'?'Lagi milih sound dan bikin gambar.':'Gambar jadi, video lagi dirender.')+' Biasanya beres 5–15 menit. Halaman ini nggak perlu ditungguin.</div><div class="tombol"><button onclick="aksi(\'batal\',\''+x.id+'\',\'\',this)">Batalkan, balik ke Cek konsep</button></div></div>'; }).join('');
   if(gagalL.length) h += '<h3>Gagal terbit ('+gagalL.length+')</h3>' + gagalL.map(function(x){ return '<div class="kartu"><div class="meta">'+chip(x.ekspresi)+x.id+'</div>'+quoteHtml(x.quote)+'<div class="redup">'+esc(x.error)+'</div><div class="tombol"><button class="utama" onclick="aksi(\'ulangTerbit\',\''+x.id+'\',\'\',this)">Jadwalkan ulang</button></div></div>'; }).join('');
   return h;
 }
@@ -139,9 +139,10 @@ function simpanTeks(id,b){ aksi('ubahTeks',id,JSON.stringify({quote:document.get
 function hJadwal(){
   var k = DATA.konten.filter(function(x){ return x.status==='Siap tayang' || x.status==='Tayang'; })
     .sort(function(a,b){ return a.jadwal<b.jadwal?1:-1; });
-  return '<h3>Jadwal & yang sudah tayang · siklus '+DATA.siklus+'</h3><div class="kartu"><table><tr><th>Jadwal</th><th>Ekspresi</th><th>Quote</th><th>Status</th></tr>'+
+  return '<h3>Jadwal & yang sudah tayang · siklus '+DATA.siklus+'</h3><div class="kartu"><table><tr><th>Jadwal</th><th>Ekspresi</th><th>Quote</th><th>Status</th><th></th></tr>'+
     k.map(function(x){ return '<tr><td>'+esc(x.jadwal)+'</td><td>'+chip(x.ekspresi)+'</td><td>'+esc(String(x.quote).replace(/\n+/g,' / '))+'</td><td>'+
-      (x.permalink?'<a style="color:inherit" target="_blank" href="'+esc(x.permalink)+'">Tayang ↗</a>':esc(x.status))+'</td></tr>'; }).join('')+'</table></div>';
+      (x.permalink?'<a style="color:inherit" target="_blank" href="'+esc(x.permalink)+'">Tayang ↗</a>':esc(x.status))+'</td><td>'+
+      (x.status==='Siap tayang'?'<button style="background:none;border:1px solid var(--garis);color:var(--teks);border-radius:6px;padding:4px 8px;cursor:pointer;font:inherit" onclick="aksi(\'batal\',\''+x.id+'\',\'\',this)">Batalkan</button>':'')+'</td></tr>'; }).join('')+'</table></div>';
 }
 
 // ---------- BAHAN TREN ----------
