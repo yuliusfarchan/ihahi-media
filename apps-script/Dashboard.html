@@ -46,7 +46,7 @@
 var DATA = null, HAL = 'antrian';
 var HALAMAN = [['antrian','Antrian'],['jadwal','Jadwal'],['tren','Bahan tren'],['pedoman','Pedoman gaya'],['pengaturan','Pengaturan posting'],['log','Log']];
 
-function toast(t){ var e=document.getElementById('toast'); e.textContent=t; e.style.display='block'; setTimeout(function(){e.style.display='none';}, 4000); }
+function toast(t){ var e=document.getElementById('toast'); e.textContent=t; e.style.display='block'; e.onclick=function(){e.style.display='none';}; clearTimeout(window._tt); window._tt=setTimeout(function(){e.style.display='none';}, 15000); }
 function esc(s){ return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 function muat(){ google.script.run.withSuccessHandler(function(d){ DATA=d; gambar(); }).withFailureHandler(gagal).apiData(); }
 function gagal(e){ toast('Error: '+(e.message||e)); }
@@ -64,8 +64,22 @@ function quoteHtml(q){
   return '<div class="quote">'+esc(b.join('\n'))+(b.length?'\n\n':'')+'<span class="punch">'+esc(punch)+'</span></div>';
 }
 function sound(k){
-  if(!k.sound_judul) return '<div class="redup">Sound: belum ada (akan pakai sound tren teratas)</div>';
+  if(!k.sound_judul) return '<div class="redup">Sound: dipilih otomatis dari lagu tren saat visual dibuat</div>';
   return '<div class="redup">Sound: '+esc(k.sound_judul)+' — '+esc(k.sound_artis)+(k.sound_preview?' · <a style="color:inherit" target="_blank" href="'+esc(k.sound_preview)+'">dengar</a>':'')+'</div>';
+}
+function pilihanSound(x){
+  var opsi=[]; try{ opsi=JSON.parse(x.sound_opsi||'[]'); }catch(e){}
+  if(!opsi.length) return sound(x);
+  return '<div style="margin-top:10px"><div class="redup">Pilih sound (lagu tren, diurutkan sesuai isi quote):</div>'+opsi.map(function(o,i){
+    var cek = String(o.id)===String(x.sound_id) || (!x.sound_id && i===0);
+    return '<label style="display:block;margin:6px 0;cursor:pointer"><input type="radio" name="s-'+x.id+'" value="'+esc(o.id)+'"'+(cek?' checked':'')+' style="width:auto;margin-right:8px">'+
+      '<b>'+esc(o.judul)+'</b> — '+esc(o.artis)+(o.preview?' · <a style="color:inherit" target="_blank" href="'+esc(o.preview)+'">dengar</a>':'')+
+      (o.alasan?'<div class="redup" style="margin-left:26px">'+esc(o.alasan)+'</div>':'')+'</label>';
+  }).join('')+'</div>';
+}
+function setujuVisual(id,b){
+  var r=document.querySelector('input[name="s-'+id+'"]:checked');
+  aksi('setujuVisual',id,JSON.stringify({jadwal:document.getElementById('j-'+id).value, sound_id:r?r.value:''}),b);
 }
 
 function gambar(){
@@ -106,10 +120,10 @@ function kartuKonsep(x){
 function kartuVisual(x){
   return '<div class="kartu grid2"><div><video class="prev" controls playsinline src="'+esc(x.mp4_url)+'"></video><img class="prev" data-id="'+x.id+'" style="display:none"></div><div>'+
     '<div class="meta">'+chip(x.ekspresi)+'<span>'+esc(x.pilar)+'</span><span>· '+x.id+'</span></div>'+quoteHtml(x.quote)+
-    '<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+sound(x)+
+    '<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+pilihanSound(x)+
     '<label class="redup" style="display:block;margin-top:10px">Jadwal tayang (otomatis slot kosong berikutnya, boleh diganti)</label><input id="j-'+x.id+'" value="'+esc(DATA.saranJadwal)+'">'+
     '<textarea id="k-'+x.id+'" placeholder="Komentar revisi (opsional)"></textarea>'+
-    '<div class="tombol"><button class="utama" onclick="aksi(\'setujuVisual\',\''+x.id+'\',document.getElementById(\'j-'+x.id+'\').value,this)">Setuju, jadwalkan</button>'+
+    '<div class="tombol"><button class="utama" onclick="setujuVisual(\''+x.id+'\',this)">Setuju, jadwalkan</button>'+
     '<button onclick="revisi(\'revisiVisual\',\''+x.id+'\',this)">Minta revisi</button></div></div></div>';
 }
 function muatGambar(){

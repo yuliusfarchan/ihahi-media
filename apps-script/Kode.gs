@@ -14,7 +14,7 @@
 
 var KOLOM = ['id', 'siklus', 'tipe', 'pilar', 'ekspresi', 'bentuk', 'quote', 'caption', 'tagar',
   'sound_id', 'sound_judul', 'sound_artis', 'sound_preview', 'png_url', 'mp4_url', 'jadwal',
-  'status', 'komentar_revisi', 'creation_id', 'ig_media_id', 'permalink', 'error', 'diperbarui'];
+  'status', 'komentar_revisi', 'creation_id', 'ig_media_id', 'permalink', 'error', 'diperbarui', 'sound_opsi'];
 var EKSPRESI = ['HAHAHA', 'HIHIHI', 'HUHUHU', 'HEHEHE', 'HOHOHO'];
 var PILAR = ['Anak', 'Kakak/Adik', 'Pasangan', 'Mahasiswa & First Jobber', 'Diri Sendiri'];
 var BENTUK = ['dialog', 'tindakan', 'benda', 'chat', 'ucapan_vs_pikiran'];
@@ -229,12 +229,9 @@ function simpanDraf_(hasil, tipe) {
     var o = {
       id: idBaru_(tipe === 'tren' ? 'T' : 'E'), siklus: siklus, tipe: tipe,
       pilar: h.pilar, ekspresi: h.ekspresi, bentuk: h.bentuk,
-      quote: h.quote, caption: h.caption, tagar: h.tagar, status: 'Draft'
+      quote: h.quote, caption: h.caption, tagar: String(h.tagar || '').trim(), status: 'Draft'
     };
-    try {
-      var s = pilihSound_(h.mood_sound);
-      if (s) { o.sound_id = s.id; o.sound_judul = s.judul; o.sound_artis = s.artis; o.sound_preview = s.preview; }
-    } catch (e) { log_('pilihSound_', 'WARN', e.message); }
+    // Sound dipilih saat visual dibuat (opsiSound_), berdasarkan isi quote.
     o.diperbarui = sekarang_();
     tambahKonten_(o);
   });
@@ -248,11 +245,8 @@ function revisiKonsep_(id, komentar) {
     '\n\nKomentar dari pemilik akun: ' + komentar + '\nPertahankan pilar dan ekspresi kecuali komentar meminta lain.';
   var h = gemini_(prompt, SKEMA_KONTEN)[0];
   var ubah = { pilar: h.pilar, ekspresi: h.ekspresi, bentuk: h.bentuk, quote: h.quote, caption: h.caption,
-    tagar: h.tagar, status: 'Draft', komentar_revisi: komentar, png_url: '', mp4_url: '' };
-  try {
-    var s = pilihSound_(h.mood_sound);
-    if (s) { ubah.sound_id = s.id; ubah.sound_judul = s.judul; ubah.sound_artis = s.artis; ubah.sound_preview = s.preview; }
-  } catch (e) { log_('pilihSound_', 'WARN', e.message); }
+    tagar: h.tagar, status: 'Draft', komentar_revisi: komentar, png_url: '', mp4_url: '',
+    sound_id: '', sound_judul: '', sound_artis: '', sound_preview: '', sound_opsi: '' };
   setKonten_(k._baris, ubah);
 }
 
@@ -306,37 +300,61 @@ function tarikSoundTren() {
   return (j.data || []).length;
 }
 
-/**
- * Pilih sound untuk satu konten:
- * 1) daftar tren minggu ini yang judul/artisnya cocok dengan mood,
- * 2) cari dengan kata kunci mood,
- * 3) sound tren teratas (volume tetap dari Pengaturan).
- */
-function pilihSound_(mood) {
-  var kata = String(mood || '').toLowerCase().split(/[\s,]+/).filter(String);
-  var sh = sheet_('Sound').getDataRange().getDisplayValues().slice(1);
+/** Sound tren 7 hari terakhir (tarik ulang kalau belum ada), tanpa yang baru dipakai. */
+function soundTren_() {
   var batas = Utilities.formatDate(new Date(Date.now() - 7 * 86400000), TZ, 'yyyy-MM-dd');
-  var tren = sh.filter(function (r) { return r[6] === 'tren' && r[0] >= batas; });
-  if (!tren.length) { try { tarikSoundTren(); } catch (e) { log_('tarikSoundTren', 'WARN', e.message); }
-    tren = sheet_('Sound').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[6] === 'tren' && r[0] >= batas; }); }
+  var ambil = function () {
+    return sheet_('Sound').getDataRange().getDisplayValues().slice(1)
+      .filter(function (r) { return r[6] === 'tren' && r[0] >= batas; });
+  };
+  var tren = ambil();
+  if (!tren.length) { try { tarikSoundTren(); } catch (e) { log_('tarikSoundTren', 'WARN', e.message); } tren = ambil(); }
   var dipakai = kontenSemua_().slice(-10).map(function (k) { return String(k.sound_id); });
-  var calon = tren.filter(function (r) { return dipakai.indexOf(r[1]) < 0; });
-  for (var i = 0; i < calon.length; i++) {
-    var teks = (calon[i][2] + ' ' + calon[i][3]).toLowerCase();
-    if (kata.some(function (w) { return w.length > 2 && teks.indexOf(w) >= 0; }))
-      return { id: calon[i][1], judul: calon[i][2], artis: calon[i][3], preview: calon[i][5] };
-  }
-  if (kata.length) {
-    var j = graph_('ig_audio', { audio_type: 'music', search_query: kata.join(' '), ig_user_id: rahasia_('IG_USER_ID') });
-    var hasilCari = daftarAudio_(j);
-    if (hasilCari.length) {
-      var s = normalSound_(hasilCari[0], 'cari');
-      sheet_('Sound').appendRow([sekarang_(), s.id, s.judul, s.artis, s.durasi, s.preview, 'cari: ' + kata.join(' ')]);
-      return s;
-    }
-  }
-  if (calon.length) return { id: calon[0][1], judul: calon[0][2], artis: calon[0][3], preview: calon[0][5] };
-  return null;
+  var lihat = {}, out = [];
+  tren.forEach(function (r) {
+    if (lihat[r[1]] || dipakai.indexOf(r[1]) >= 0) return;
+    lihat[r[1]] = 1;
+    out.push({ id: r[1], judul: r[2], artis: r[3], preview: r[5] });
+  });
+  return out;
+}
+
+/**
+ * 3 pilihan sound untuk satu konten. Hanya dari daftar sound TREN akun (bukan musik stok),
+ * diurutkan Gemini berdasarkan konteks quote. Kalau Gemini gagal: 3 tren teratas.
+ */
+function opsiSound_(k) {
+  var tren = soundTren_();
+  if (!tren.length) return [];
+  try {
+    var daftar = tren.slice(0, 40).map(function (t, i) { return i + '. ' + t.judul + ' - ' + t.artis; }).join('\n');
+    var prompt = 'Kamu kurator sound Reels Instagram Indonesia untuk akun quote Gen Z "i.hahihuheho".\n' +
+      'Konten:\nQuote: ' + k.quote + '\nCaption: ' + k.caption + '\nPilar: ' + k.pilar + '\nEkspresi: ' + k.ekspresi +
+      ' (HAHAHA lucu lepas, HIHIHI gemes/salting, HUHUHU sedih/haru, HEHEHE canggung, HOHOHO licik/sok)\n\n' +
+      'Daftar sound yang sedang tren di Instagram:\n' + daftar + '\n\n' +
+      'Pilih 3 nomor yang paling pas dengan suasana dan konteks quote. Utamakan lagu yang dikenal luas di Indonesia ' +
+      'dan yang judul/liriknya nyambung dengan cerita. Hindari musik stok/instrumental generik kecuali tidak ada pilihan lain. ' +
+      'Alasan maksimal 12 kata, bahasa Indonesia santai.';
+    var skema = { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+      nomor: { type: 'INTEGER' }, alasan: { type: 'STRING' } }, required: ['nomor', 'alasan'] } };
+    var hasil = gemini_(prompt, skema), out = [], pakai = {};
+    hasil.forEach(function (h) {
+      var t = tren[h.nomor];
+      if (t && !pakai[t.id] && out.length < 3) { pakai[t.id] = 1; t.alasan = h.alasan; out.push(t); }
+    });
+    if (out.length) return out;
+  } catch (e) { log_('opsiSound_', 'WARN', e.message); }
+  return tren.slice(0, 3);
+}
+
+/** Isi sound_opsi dan pasang pilihan pertama sebagai sound default. */
+function pasangOpsiSound_(k) {
+  var opsi = opsiSound_(k);
+  if (!opsi.length) { log_('opsiSound_', 'WARN', k.id + ': tidak ada sound tren'); return null; }
+  var s = opsi[0];
+  var ubah = { sound_opsi: JSON.stringify(opsi), sound_id: s.id, sound_judul: s.judul, sound_artis: s.artis, sound_preview: s.preview };
+  setKonten_(k._baris, ubah);
+  return ubah;
 }
 
 // ====================== RENDER VISUAL ======================
@@ -361,17 +379,11 @@ function bungkus_(teks, maks) {
 }
 
 /** Bikin PNG 1080x1350 untuk satu konten, simpan ke Drive, kirim ke GitHub. */
-var MOOD_EKSPRESI = { HAHAHA: 'upbeat funny', HIHIHI: 'cute happy', HUHUHU: 'sad piano', HEHEHE: 'awkward funny', HOHOHO: 'sneaky playful' };
 
 function renderVisual_(id) {
   var k = kontenById_(id);
   var p = pengaturan_();
-  if (!k.sound_id) {
-    try {
-      var s = pilihSound_(MOOD_EKSPRESI[k.ekspresi] || 'chill');
-      if (s) setKonten_(k._baris, { sound_id: s.id, sound_judul: s.judul, sound_artis: s.artis, sound_preview: s.preview });
-    } catch (e) { log_('pilihSound_', 'WARN', e.message); }
-  }
+  try { pasangOpsiSound_(k); } catch (e) { log_('opsiSound_', 'WARN', e.message); }
   var idx = EKSPRESI.indexOf(k.ekspresi);
   if (idx < 0) throw new Error('Ekspresi tidak dikenal: ' + k.ekspresi);
 
@@ -743,14 +755,18 @@ function apiAksi_(aksi, id, isi) {
     case 'revisiKonsep':
       revisiKonsep_(id, isi); return 'Konsep sudah ditulis ulang.';
     case 'setujuVisual':      // Gate 2
-      var ubahV = { status: 'Siap tayang', jadwal: isi || jadwalBerikut_() };
-      if (!k.sound_id) {
-        try { var sv = pilihSound_(MOOD_EKSPRESI[k.ekspresi] || 'chill');
-          if (sv) { ubahV.sound_id = sv.id; ubahV.sound_judul = sv.judul; ubahV.sound_artis = sv.artis; ubahV.sound_preview = sv.preview; } }
-        catch (e) { log_('pilihSound_', 'WARN', e.message); }
+      var pv = {}; try { pv = JSON.parse(isi); } catch (e) { pv = { jadwal: isi }; }
+      var ubahV = { status: 'Siap tayang', jadwal: pv.jadwal || jadwalBerikut_() };
+      var opsiV = []; try { opsiV = JSON.parse(k.sound_opsi || '[]'); } catch (e) {}
+      var pilih = opsiV.filter(function (o) { return String(o.id) === String(pv.sound_id); })[0];
+      if (pilih) { ubahV.sound_id = pilih.id; ubahV.sound_judul = pilih.judul; ubahV.sound_artis = pilih.artis; ubahV.sound_preview = pilih.preview; }
+      else if (!k.sound_id) {
+        try { var sv = pasangOpsiSound_(k); if (sv) ubahV.sound_judul = sv.sound_judul; }
+        catch (e) { log_('opsiSound_', 'WARN', e.message); }
       }
       setKonten_(k._baris, ubahV);
-      return 'Dijadwalkan ' + ubahV.jadwal + (ubahV.sound_judul ? ' dengan sound ' + ubahV.sound_judul : (k.sound_judul ? '' : ' (tanpa sound)')) + '.';
+      var judulV = ubahV.sound_judul || k.sound_judul;
+      return 'Dijadwalkan ' + ubahV.jadwal + (judulV ? ' dengan sound ' + judulV : ' (tanpa sound)') + '.';
     case 'revisiVisual':
       setKonten_(k._baris, { status: 'Revisi', komentar_revisi: isi }); return 'Ditandai revisi.';
     case 'tolak':
