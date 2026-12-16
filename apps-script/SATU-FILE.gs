@@ -138,10 +138,10 @@ function gemini_(prompt, jsonSchema, sekali) {
     body.generationConfig.responseSchema = jsonSchema;
   }
   var models = [model].concat(p.model_cadangan ? [p.model_cadangan] : []);
-  var res, tunggu = sekali ? [0] : [0, 5000, 15000, 30000];
+  var res, tunggu = sekali ? [0, 4000] : [0, 5000, 15000, 30000];
   for (var t = 0; t < tunggu.length; t++) {
     if (tunggu[t]) Utilities.sleep(tunggu[t]);
-    var m = models[Math.min(Math.floor(t / 2), models.length - 1)];
+    var m = models[Math.min(sekali ? t : Math.floor(t / 2), models.length - 1)];
     res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { 'x-goog-api-key': rahasia_('GEMINI_KEY') },
