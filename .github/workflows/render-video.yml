@@ -1,11 +1,15 @@
 # Mengubah setiap PNG baru di folder png/ jadi MP4 Reels (1080x1350, 30fps, AAC 48kHz senyap)
-# lalu menerbitkan seluruh repo ke GitHub Pages, supaya Instagram bisa mengambil video lewat URL publik.
+# lalu menerbitkan repo ke GitHub Pages, supaya Instagram bisa mengambil video lewat URL publik.
+# Nama file berversi (ID-waktu.png), jadi revisi selalu menghasilkan video baru.
+# Jadwal tiap 30 menit = jaring pengaman kalau GitHub sempat gagal/terlewat menjalankan render.
 name: render-video
 
 on:
   push:
     branches: [main]
     paths: ["png/**"]
+  schedule:
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -25,19 +29,42 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Pasang ffmpeg
-        run: sudo apt-get update -y && sudo apt-get install -y ffmpeg
-
-      - name: Render PNG yang belum punya MP4
+      - name: Cari PNG yang belum punya MP4
+        id: cari
         run: |
           mkdir -p mp4
-          DURASI=$(cat durasi.txt 2>/dev/null || echo 6)
+          baru=""
           for f in png/*.png; do
             [ -e "$f" ] || continue
             id=$(basename "$f" .png)
-            [ -e "mp4/$id.mp4" ] && continue
-            ffmpeg -y -loglevel error -loop 1 -framerate 30 -i "$f" \
+            [ -e "mp4/$id.mp4" ] || baru="$baru $id"
+          done
+          echo "baru=$baru" >> "$GITHUB_OUTPUT"
+          # Video terbaru sudah tayang di Pages? Kalau belum (deploy sebelumnya gagal), terbitkan ulang.
+          terakhir=$(git log -1 --name-only --format= -- mp4 | grep "\.mp4$" | head -1)
+          perlu=false
+          [ -n "$baru" ] && perlu=true
+          if [ -n "$terakhir" ]; then
+            kode=$(curl -s -o /dev/null -w "%{http_code}" -r 0-1 "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/$terakhir")
+            [ "$kode" = "200" ] || [ "$kode" = "206" ] || perlu=true
+          fi
+          [ "${{ github.event_name }}" = "workflow_dispatch" ] && perlu=true
+          echo "perlu=$perlu" >> "$GITHUB_OUTPUT"
+          echo "baru:$baru | perlu terbit: $perlu"
+
+      - name: Pasang ffmpeg
+        if: steps.cari.outputs.baru != ''
+        run: sudo apt-get update -y && sudo apt-get install -y ffmpeg
+
+      - name: Render
+        if: steps.cari.outputs.baru != ''
+        run: |
+          DURASI=$(cat durasi.txt 2>/dev/null || echo 6)
+          for id in ${{ steps.cari.outputs.baru }}; do
+            ffmpeg -y -loglevel error -loop 1 -framerate 30 -i "png/$id.png" \
               -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=48000 \
               -t "$DURASI" \
               -vf "scale=1080:1350:force_original_aspect_ratio=decrease,pad=1080:1350:(ow-iw)/2:(oh-ih)/2,format=yuv420p" \
@@ -48,6 +75,7 @@ jobs:
           done
 
       - name: Simpan MP4 ke repo
+        if: steps.cari.outputs.baru != ''
         run: |
           git config user.name "ihahi-bot"
           git config user.email "ihahi-bot@users.noreply.github.com"
@@ -57,8 +85,18 @@ jobs:
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
 
       - uses: actions/configure-pages@v5
+        if: steps.cari.outputs.perlu == 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.cari.outputs.perlu == 'true'
         with:
           path: .
       - id: deploy
+        if: steps.cari.outputs.perlu == 'true'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Tunggu sebelum coba terbit lagi
+        if: steps.cari.outputs.perlu == 'true' && steps.deploy.outcome == 'failure'
+        run: sleep 45
+      - id: deploy2
+        if: steps.cari.outputs.perlu == 'true' && steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4

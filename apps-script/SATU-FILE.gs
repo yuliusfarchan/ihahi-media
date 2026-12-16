@@ -437,9 +437,11 @@ function renderVisual_(id) {
   var filePng = folder.createFile(png);
   salinan.setTrashed(true);
 
-  kirimKeGithub_('png/' + id + '.png', png.getBytes(), 'png ' + id);
+  // Nama berversi: tiap render (termasuk revisi) dapat video baru, bukan video lama.
+  var berkas = id + '-' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss');
+  kirimKeGithub_('png/' + berkas + '.png', png.getBytes(), 'png ' + berkas);
   var repo = rahasia_('GITHUB_REPO').split('/');
-  var mp4 = 'https://' + repo[0].toLowerCase() + '.github.io/' + repo[1] + '/mp4/' + id + '.mp4';
+  var mp4 = 'https://' + repo[0].toLowerCase() + '.github.io/' + repo[1] + '/mp4/' + berkas + '.mp4';
   // Kalau dibatalkan selagi diproses, jangan timpa statusnya.
   var masih = kontenById_(id).status === 'Antre visual';
   setKonten_(k._baris, masih ? { png_url: filePng.getUrl(), mp4_url: mp4, status: 'Konsep OK', error: '' }
