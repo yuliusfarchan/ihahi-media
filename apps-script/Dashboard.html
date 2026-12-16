@@ -116,10 +116,16 @@ function hAntrian(){
   if(gagalL.length) h += '<h3>Gagal terbit ('+gagalL.length+')</h3>' + gagalL.map(function(x){ return '<div class="kartu"><div class="meta">'+chip(x.ekspresi)+x.id+'</div>'+quoteHtml(x.quote)+'<div class="redup">'+esc(x.error)+'</div><div class="tombol"><button class="utama" onclick="aksi(\'ulangTerbit\',\''+x.id+'\',\'\',this)">Jadwalkan ulang</button></div></div>'; }).join('');
   return h;
 }
+/** Peringatan kalau ada baris yang kepanjangan sehingga di gambar bakal turun ke baris berikutnya. */
+function barisPanjang(q){
+  var maks=DATA.hurufPerBaris||40;
+  var lebih=String(q||'').split('\n').map(function(l){return l.trim();}).filter(function(l){return l.length>maks;});
+  return lebih.length?'<div class="redup" style="color:#F08A6C">Ada '+lebih.length+' baris lebih dari '+maks+' huruf, di gambar bakal turun ke baris bawah: '+lebih.map(esc).join(' / ')+'</div>':'';
+}
 function kartuKonsep(x){
   return '<div class="kartu"><div class="meta">'+chip(x.ekspresi)+'<span>'+esc(x.pilar)+'</span><span>· '+esc(x.bentuk)+'</span><span>· '+esc(x.tipe)+'</span><span>· '+x.id+'</span>'+(x.status==='Revisi'?'<span>· minta revisi: '+esc(x.komentar_revisi)+'</span>':'')+'</div>'+
     (x.error?'<div class="redup" style="color:#F08A6C">'+esc(x.error)+'</div>':'')+
-    quoteHtml(x.quote)+'<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+sound(x)+
+    quoteHtml(x.quote)+barisPanjang(x.quote)+'<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+sound(x)+
     '<details style="margin-top:8px"><summary class="redup" style="cursor:pointer">Edit teks sendiri</summary>'+
     '<textarea id="q-'+x.id+'">'+esc(x.quote)+'</textarea><input id="c-'+x.id+'" value="'+esc(x.caption)+'"><input id="t-'+x.id+'" value="'+esc(x.tagar)+'">'+
     '<div class="tombol"><button class="utama" onclick="simpanTeks(\''+x.id+'\',this,true)">Simpan teks &amp; bikin visual</button><button onclick="simpanTeks(\''+x.id+'\',this,false)">Simpan teks saja</button></div></details>'+

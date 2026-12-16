@@ -21,7 +21,7 @@ var BENTUK = ['dialog', 'tindakan', 'benda', 'chat', 'ucapan_vs_pikiran'];
 var TZ = 'Asia/Jakarta';
 
 // Tata letak teks di template (px pada kanvas 1080x1350). Space Mono = huruf selebar sama.
-var TEKS = { ukuranPt: 33, maksKarakter: 27, jarakPunchPt: 27 };
+var TEKS = { ukuranPt: 26, maksKarakter: 27, jarakPunchPt: 27 };
 
 // ====================== UTILITAS ======================
 
@@ -185,7 +185,7 @@ function promptKonten_(jumlah, tipe, bahanTren) {
     '',
     'TUGAS: tulis ' + jumlah + ' konten tipe ' + tipe + '.',
     'Porsi bentuk dialog sekitar ' + Math.round(Number(String(p.rasio_dialog).replace(',', '.')) * 100) + '%, sisanya bentuk lain.',
-    'Sebar pilar dan ekspresi serata mungkin. Quote maksimal 4 baris setup + 1 punch, tiap baris pendek.',
+    'Sebar pilar dan ekspresi serata mungkin. Quote maksimal 4 baris setup + 1 punch. Tiap baris (termasuk nama pembicara dan tanda kutip) maksimal ' + hurufPerBaris_(ukuranHuruf_()) + ' huruf supaya muat satu baris di gambar.',
     'Caption 1-2 kalimat santai yang melengkapi, bukan mengulang quote. Tagar persis satu.',
     'Kalau temanya menyentuh depresi atau keinginan menyakiti diri, ikuti aturan tema_depresi di pedoman.',
     bahanTren ? '\nBAHAN TREN MINGGU INI (pakai sebagai pemicu ide, jangan menjiplak):\n' + bahanTren : '',
@@ -384,27 +384,30 @@ function pasangOpsiSound_(k, kecuali, petunjuk) {
 /** Bungkus teks per baris maksimal N karakter, tanpa kata yatim di baris terakhir. */
 function bungkus_(teks, maks) {
   // Nama pembicara ("Manajer:") selalu satu baris dengan kata pertama kalimatnya.
-  var asli = teks.split(/\s+/).filter(String), kata = [];
+  var asli = String(teks).split(/\s+/).filter(String), kata = [];
   for (var i = 0; i < asli.length; i++) {
     if (/:$/.test(asli[i]) && i + 1 < asli.length) { kata.push(asli[i] + ' ' + asli[i + 1]); i++; } else kata.push(asli[i]);
   }
+  var utuh = kata.join(' ');
+  if (utuh.length <= maks) return utuh;
+  // Cukup dua baris: cari titik patah yang bikin dua baris sepanjang mungkin sama (rapi, nggak ada kata yatim).
+  if (utuh.length <= 2 * maks) {
+    var terbaik = null;
+    for (var t = 1; t < kata.length; t++) {
+      var a = kata.slice(0, t).join(' '), b = kata.slice(t).join(' ');
+      if (a.length > maks || b.length > maks) continue;
+      var skor = Math.max(a.length, b.length);
+      if (!terbaik || skor < terbaik.skor) terbaik = { skor: skor, teks: a + '\u000b' + b };
+    }
+    if (terbaik) return terbaik.teks;
+  }
+  // Lebih dari dua baris: isi tiap baris sepenuh mungkin.
   var baris = [], cur = '';
   kata.forEach(function (w) {
     var c = cur ? cur + ' ' + w : w;
     if (c.length <= maks) cur = c; else { if (cur) baris.push(cur); cur = w; }
   });
   if (cur) baris.push(cur);
-  if (baris.length > 1 && baris[baris.length - 1].indexOf(' ') < 0) {
-    var a = baris[baris.length - 2].split(' ');
-    if (a.length > 1) {
-      var w = a.pop();
-      var sisa = a.join(' ');
-      if (!/:$/.test(sisa)) {
-        baris[baris.length - 2] = sisa;
-        baris[baris.length - 1] = w + ' ' + baris[baris.length - 1];
-      }
-    }
-  }
   return baris.join('\u000b'); // \u000b = ganti baris tanpa paragraf baru di Slides
 }
 
@@ -413,15 +416,15 @@ function bungkusDialog_(l, maks) {
   return l.length <= maks ? l : bungkus_(l, maks);
 }
 
-/** Ukuran huruf (33 turun sampai 26pt) supaya semua baris dialog muat satu baris.
- *  Kalau tetap tidak muat, pakai 28pt dan biarkan tersambung ke baris berikutnya. */
-function ukuranPas_(barisSetup, dasar) {
-  dasar = dasar || TEKS.maksKarakter;
-  for (var pt = TEKS.ukuranPt; pt >= 26; pt--) {
-    var maks = Math.floor(dasar * TEKS.ukuranPt / pt);
-    if (barisSetup.every(function (l) { return l.trim().length <= maks; })) return pt;
-  }
-  return 28;
+/** Ukuran huruf quote: sama untuk semua posting (Pengaturan "ukuran_huruf", default 26pt). */
+function ukuranHuruf_() {
+  var u = Number(pengaturan_().ukuran_huruf);
+  return (u >= 18 && u <= 40) ? u : TEKS.ukuranPt;
+}
+
+/** Berapa huruf muat satu baris di kotak quote (lebar 88% halaman 810pt, Space Mono ~0,62 em per huruf). */
+function hurufPerBaris_(ukuran, lebarKotakPt) {
+  return Math.floor(((lebarKotakPt || 810 * 0.88) - 14.4) / (0.62 * ukuran));
 }
 
 /** Bikin PNG 1080x1350 untuk satu konten, simpan ke Drive, kirim ke GitHub. */
@@ -453,11 +456,10 @@ function renderVisual_(id) {
   // Lebarkan kotak teks: margin kiri-kanan 6% (masih aman untuk potongan grid profil 3:4 yang ~3% per sisi).
   var lebarHal = pres.getPageWidth();
   kotak.setLeft(lebarHal * 0.06).setWidth(lebarHal * 0.88);
-  // Kapasitas huruf per baris dihitung dari lebar kotak (Space Mono: tiap huruf ~0,62 x ukuran huruf; inset kotak 2 x 7,2pt).
-  var dasar = Math.floor((kotak.getWidth() - 14.4) / (0.62 * TEKS.ukuranPt));   // huruf per baris di 33pt
+  // Ukuran huruf selalu sama; kapasitas huruf per baris dihitung dari lebar kotak.
+  var ukuran = ukuranHuruf_();
+  var maks = hurufPerBaris_(ukuran, kotak.getWidth());
   var barisSetup = setup ? setup.split('\n').map(function (l) { return l.trim(); }).filter(String) : [];
-  var ukuran = ukuranPas_(barisSetup, dasar);
-  var maks = Math.floor(dasar * TEKS.ukuranPt / ukuran);
   var paraSetup = barisSetup.map(function (l) { return bungkusDialog_(l, maks); });
   // Punch: tiap baris sesuai penulisan di konsep tetap baris sendiri; hanya yang kepanjangan yang dipatah.
   var paraPunch = punch.split('\n').map(function (l) { return l.trim(); }).filter(String)
@@ -651,25 +653,61 @@ function kerjakanVisual() {
 
 /** Jalan tiap 15 menit: terbitkan konten yang jadwalnya sudah lewat. */
 function cekTayang() {
+  // Terbitkan dulu yang sudah jatuh tempo, baru kerjaan lain yang lama (bikin draf, render).
+  terbitkanJatuhTempo_(0);
   var pr = PropertiesService.getScriptProperties();
   if (pr.getProperty('ANTRIAN_evergreen') !== null || pr.getProperty('ANTRIAN_tren') !== null) kerjakanAntrian();
   if (kontenSemua_().some(function (k) { return k.status === 'Antre visual'; })) kerjakanVisual();
   cekVideo();
-  var kini = new Date();
+  terbitkanJatuhTempo_(0);
+  pasangPemicuTayang_();
+}
+
+/** Dipanggil pemicu sekali jalan, 3 menit sebelum jadwal, supaya posting naik tepat waktu. */
+function tayangTepat() {
+  terbitkanJatuhTempo_(4);
+  pasangPemicuTayang_();
+}
+
+var MAJU_MENIT = 3;   // container IG disiapkan 3 menit sebelum jadwal
+
+/** Pasang satu pemicu untuk jadwal "Siap tayang" terdekat (kalau sudah lewat: 1 menit lagi). */
+function pasangPemicuTayang_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'tayangTepat') ScriptApp.deleteTrigger(t);
+  });
+  var kini = Date.now(), terdekat = null;
   kontenSemua_().forEach(function (k) {
     if (k.status !== 'Siap tayang') return;
     var w = waktuJadwal_(k.jadwal);
-    if (!w || w > kini) return;
-    try { terbitkan_(k); }
-    catch (e) {
-      setKonten_(k._baris, { status: 'Gagal', error: e.message });
-      log_('terbitkan_', 'ERROR', k.id + ': ' + e.message);
-      emailNotif_('Posting gagal', k.id + ' gagal terbit: ' + e.message);
-    }
+    if (w && (!terdekat || w < terdekat)) terdekat = w;
   });
+  if (!terdekat) return;
+  var kapan = Math.max(terdekat.getTime() - MAJU_MENIT * 60000, kini + 60000);
+  ScriptApp.newTrigger('tayangTepat').timeBased().at(new Date(kapan)).create();
 }
 
-function terbitkan_(k) {
+/** Terbitkan semua "Siap tayang" yang jadwalnya sudah lewat atau tinggal <= majuMenit menit lagi. */
+function terbitkanJatuhTempo_(majuMenit) {
+  var kunci = LockService.getScriptLock();
+  if (!kunci.tryLock(5000)) return;   // ada proses lain yang lagi menerbitkan
+  try {
+    var batas = new Date(Date.now() + majuMenit * 60000);
+    kontenSemua_().forEach(function (k) {
+      if (k.status !== 'Siap tayang') return;
+      var w = waktuJadwal_(k.jadwal);
+      if (!w || w > batas) return;
+      try { terbitkan_(k, w); }
+      catch (e) {
+        setKonten_(k._baris, { status: 'Gagal', error: e.message });
+        log_('terbitkan_', 'ERROR', k.id + ': ' + e.message);
+        emailNotif_('Posting gagal', k.id + ' gagal terbit: ' + e.message);
+      }
+    });
+  } finally { kunci.releaseLock(); }
+}
+
+function terbitkan_(k, waktu) {
   var p = pengaturan_();
   var ig = rahasia_('IG_USER_ID');
   var caption = k.caption + (k.tagar ? '\n\n' + k.tagar : '');
@@ -689,6 +727,8 @@ function terbitkan_(k) {
     if (status === 'ERROR' || status === 'EXPIRED') throw new Error('Container ' + status);
   }
   if (status !== 'FINISHED') throw new Error('Container belum selesai setelah 5 menit (' + status + ')');
+  // Video sudah siap duluan: tunggu sampai menit jadwal biar naiknya pas.
+  if (waktu) { var sisa = waktu.getTime() - Date.now(); if (sisa > 0) Utilities.sleep(Math.min(sisa, 4 * 60000)); }
 
   var m = graph_(ig + '/media_publish', { creation_id: c.id }, 'post');
   var info = graph_(m.id, { fields: 'permalink' });
@@ -864,7 +904,7 @@ function apiData() {
   var riset = sheet_('Riset').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0]; }).slice(-20);
   var log = sheet_('Log').getDataRange().getDisplayValues().slice(1).slice(-30).reverse();
   var saran = ''; try { saran = jadwalBerikut_(); } catch (e) {}
-  return { konten: semua, pedoman: ped, pengaturan: set, riset: riset, log: log, siklus: siklusSekarang_(), saranJadwal: saran };
+  return { konten: semua, pedoman: ped, pengaturan: set, riset: riset, log: log, siklus: siklusSekarang_(), saranJadwal: saran, hurufPerBaris: hurufPerBaris_(ukuranHuruf_()) };
 }
 
 /** Gambar PNG sebagai data URI untuk pratinjau Gate 2. */
@@ -902,6 +942,7 @@ function apiAksi_(aksi, id, isi) {
         catch (e) { log_('opsiSound_', 'WARN', e.message); }
       }
       setKonten_(k._baris, ubahV);
+      pasangPemicuTayang_();
       var judulV = ubahV.sound_judul || k.sound_judul;
       return 'Dijadwalkan ' + ubahV.jadwal + (judulV ? ' dengan sound ' + judulV : ' (tanpa sound)') + '.';
     case 'ulangSound':        // cari 3 lagu lain, tanpa menyentuh teks/gambar/video
@@ -932,7 +973,7 @@ function apiAksi_(aksi, id, isi) {
       if (k.status === 'Revisi' || k.status === 'Manual') { setKonten_(k._baris, { status: k.png_url ? 'Visual siap' : 'Draft' }); return 'Dibatalkan.'; }
       return 'Status ' + k.status + ' tidak bisa dibatalkan.';
     case 'ulangTerbit':
-      setKonten_(k._baris, { status: 'Siap tayang', jadwal: jadwalBerikut_(), error: '' }); return 'Dijadwalkan ulang.';
+      setKonten_(k._baris, { status: 'Siap tayang', jadwal: jadwalBerikut_(), error: '' }); pasangPemicuTayang_(); return 'Dijadwalkan ulang.';
     case 'bikinEvergreen': antre_('evergreen'); return 'Oke, draf evergreen lagi dibikin di belakang. Lo bakal dapet email kalau udah jadi, nggak usah ditungguin.';
     case 'bikinTren': antre_('tren'); return 'Oke, draf tren lagi dibikin di belakang. Lo bakal dapet email kalau udah jadi.';
     case 'laporan': return 'Laporan: ' + buatLaporan();
