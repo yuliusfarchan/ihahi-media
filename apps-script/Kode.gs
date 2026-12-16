@@ -83,12 +83,17 @@ function setKonten_(baris, perubahan) {
   perubahan.diperbarui = sekarang_();
   Object.keys(perubahan).forEach(function (k) {
     var j = KOLOM.indexOf(k);
-    if (j >= 0) sh.getRange(baris, j + 1).setValue(perubahan[k]);
+    if (j >= 0) sh.getRange(baris, j + 1).setValue(teksId_(k, perubahan[k]));
   });
 }
 
+/** ID Meta panjang disimpan sebagai teks supaya tidak berubah jadi 1,61E+15. */
+function teksId_(kolom, v) {
+  return (['sound_id', 'creation_id', 'ig_media_id'].indexOf(kolom) >= 0 && v !== '' && v !== null && v !== undefined) ? "'" + String(v) : v;
+}
+
 function tambahKonten_(o) {
-  var row = KOLOM.map(function (k) { return o[k] !== undefined ? o[k] : ''; });
+  var row = KOLOM.map(function (k) { return o[k] !== undefined ? teksId_(k, o[k]) : ''; });
   sheet_('Konten').appendRow(row);
 }
 
@@ -295,7 +300,7 @@ function tarikSoundTren() {
   j.data = daftar;
   (j.data || []).forEach(function (a) {
     var s = normalSound_(a, 'tren');
-    sh.appendRow([tgl, s.id, s.judul, s.artis, s.durasi, s.preview, s.asal]);
+    sh.appendRow([tgl, "'" + String(s.id), s.judul, s.artis, s.durasi, s.preview, s.asal]);
   });
   return (j.data || []).length;
 }
@@ -309,12 +314,16 @@ function soundTren_() {
   };
   var tren = ambil();
   if (!tren.length) { try { tarikSoundTren(); } catch (e) { log_('tarikSoundTren', 'WARN', e.message); } tren = ambil(); }
-  var dipakai = kontenSemua_().slice(-10).map(function (k) { return String(k.sound_id); });
+  // Hindari lagu yang baru dipakai post lain (10 terakhir yang sudah dijadwalkan/tayang).
+  var dipakai = kontenSemua_().filter(function (k) { return k.status === 'Tayang' || k.status === 'Siap tayang'; })
+    .slice(-10).map(function (k) { return String(k.sound_id); });
   var lihat = {}, out = [];
   tren.forEach(function (r) {
-    if (lihat[r[1]] || dipakai.indexOf(r[1]) >= 0) return;
-    lihat[r[1]] = 1;
-    out.push({ id: r[1], judul: r[2], artis: r[3], preview: r[5] });
+    var m = String(r[5]).match(/audio\/(\d+)/);          // ID asli dari link (aman dari format angka)
+    var id = m ? m[1] : String(r[1]);
+    if (lihat[id] || dipakai.indexOf(id) >= 0) return;
+    lihat[id] = 1;
+    out.push({ id: id, judul: r[2], artis: r[3], preview: r[5] });
   });
   return out;
 }
@@ -343,7 +352,8 @@ function opsiSound_(k) {
       if (t && !pakai[t.id] && out.length < 3) { pakai[t.id] = 1; t.alasan = h.alasan; out.push(t); }
     });
     if (out.length) return out;
-  } catch (e) { log_('opsiSound_', 'WARN', e.message); }
+    log_('opsiSound_', 'WARN', (k.id || '') + ': jawaban Gemini tidak terpakai, pakai 3 tren teratas: ' + JSON.stringify(hasil).slice(0, 300));
+  } catch (e) { log_('opsiSound_', 'WARN', (k.id || '') + ': Gemini gagal, pakai 3 tren teratas: ' + e.message); }
   return tren.slice(0, 3);
 }
 
