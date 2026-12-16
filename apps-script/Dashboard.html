@@ -122,7 +122,7 @@ function kartuKonsep(x){
     quoteHtml(x.quote)+'<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+sound(x)+
     '<details style="margin-top:8px"><summary class="redup" style="cursor:pointer">Edit teks sendiri</summary>'+
     '<textarea id="q-'+x.id+'">'+esc(x.quote)+'</textarea><input id="c-'+x.id+'" value="'+esc(x.caption)+'"><input id="t-'+x.id+'" value="'+esc(x.tagar)+'">'+
-    '<div class="tombol"><button onclick="simpanTeks(\''+x.id+'\',this)">Simpan teks</button></div></details>'+
+    '<div class="tombol"><button class="utama" onclick="simpanTeks(\''+x.id+'\',this,true)">Simpan teks &amp; bikin visual</button><button onclick="simpanTeks(\''+x.id+'\',this,false)">Simpan teks saja</button></div></details>'+
     '<textarea id="k-'+x.id+'" placeholder="Komentar revisi (opsional)"></textarea>'+
     '<div class="tombol"><button class="utama" onclick="aksi(\'setujuKonsep\',\''+x.id+'\',\'\',this)">Setuju, bikin visual</button>'+
     '<button onclick="revisi(\'revisiKonsep\',\''+x.id+'\',this)">Tulis ulang sesuai komentar</button>'+
@@ -152,8 +152,15 @@ function muatGambar(){
     google.script.run.withSuccessHandler(function(u){ if(u){ img.src=u; img.style.display='block'; var n=img.nextElementSibling; if(n&&n.className==='redup') n.style.display='none'; } }).apiGambar(img.getAttribute('data-id'));
   });
 }
-function revisi(a,id,b){ var k=document.getElementById('k-'+id).value; if(!k){ toast('Isi komentar revisinya dulu.'); return; } aksi(a,id,k,b); }
-function simpanTeks(id,b){ aksi('ubahTeks',id,JSON.stringify({quote:document.getElementById('q-'+id).value,caption:document.getElementById('c-'+id).value,tagar:document.getElementById('t-'+id).value}),b); }
+function revisi(a,id,b){ var k=document.getElementById('k-'+id).value; if(!k){ toast('Kolom komentar kosong. Kalau mau ubah teks sendiri, buka "Edit teks sendiri" lalu klik "Simpan teks & bikin visual".'); return; } aksi(a,id,k,b); }
+function simpanTeks(id,b,lanjut){
+  b.disabled=true; b.textContent='Proses…';
+  var isi=JSON.stringify({quote:document.getElementById('q-'+id).value,caption:document.getElementById('c-'+id).value,tagar:document.getElementById('t-'+id).value});
+  google.script.run.withSuccessHandler(function(m){
+    if(!lanjut){ toast(m); muat(); return; }
+    google.script.run.withSuccessHandler(function(m2){ toast('Teks disimpan. '+m2); muat(); }).withFailureHandler(function(e){ gagal(e); muat(); }).apiAksi('setujuKonsep',id,'');
+  }).withFailureHandler(function(e){ gagal(e); muat(); }).apiAksi('ubahTeks',id,isi);
+}
 
 // ---------- JADWAL ----------
 function hJadwal(){
