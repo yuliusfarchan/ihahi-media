@@ -421,7 +421,8 @@ function renderVisual_(id) {
   var k = kontenById_(id);
   var p = pengaturan_();
   log_('renderVisual_', 'INFO', id + ': mulai, pilih sound');
-  try { pasangOpsiSound_(k); } catch (e) { log_('opsiSound_', 'WARN', e.message); }
+  // Pilihan lagu cukup dibuat sekali; bikin ulang gambar tidak perlu nunggu Gemini lagi.
+  if (!k.sound_opsi) { try { pasangOpsiSound_(k); } catch (e) { log_('opsiSound_', 'WARN', e.message); } }
   log_('renderVisual_', 'INFO', id + ': sound beres, bikin gambar');
   var idx = EKSPRESI.indexOf(k.ekspresi);
   if (idx < 0) throw new Error('Ekspresi tidak dikenal: ' + k.ekspresi);

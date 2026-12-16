@@ -140,11 +140,10 @@ function kartuVisual(x){
 function kartuGambar(x){
   return '<div class="kartu grid2"><div><img class="prev" data-id="'+x.id+'" style="display:none"><div class="redup">Memuat gambar…</div></div><div>'+
     '<div class="meta">'+chip(x.ekspresi)+'<span>'+esc(x.pilar)+'</span><span>· '+x.id+'</span></div>'+quoteHtml(x.quote)+
-    '<div class="redup">Cek tata letaknya dulu. Video baru dibikin setelah lo setuju.</div>'+
+    '<div class="redup">Cek tata letaknya dulu. Video baru dibikin setelah lo setuju. Mau ubah kata-kata? Tulis komentar lalu klik Revisi teks, atau Batalkan lalu pakai Edit teks sendiri.</div>'+
     '<textarea id="k-'+x.id+'" placeholder="Komentar revisi teks (opsional)"></textarea>'+
     '<div class="tombol"><button class="utama" onclick="aksi(\'setujuGambar\',\''+x.id+'\',\'\',this)">Gambar oke, bikin video</button>'+
     '<button onclick="revisi(\'revisiVisual\',\''+x.id+'\',this)">Revisi teks</button>'+
-    '<button onclick="aksi(\'ulangGambar\',\''+x.id+'\',\'\',this)">Bikin ulang gambar</button>'+
     '<button onclick="aksi(\'batal\',\''+x.id+'\',\'\',this)">Batalkan</button></div></div></div>';
 }
 function muatGambar(){
