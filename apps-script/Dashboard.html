@@ -7,25 +7,25 @@
   :root { --luar:#0B0B0B; --bg:#141414; --kartu:#1A1A1A; --kartu2:#222; --garis:#2B2B2B; --teks:#E9E5DD; --redup:#9A968F; --aksen:#F2B53C;
     --HAHAHA:#F2B53C; --HIHIHI:#F08A6C; --HUHUHU:#7FA3C7; --HEHEHE:#B7AED6; --HOHOHO:#8DB38B; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--luar); color:var(--teks); font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+  body { margin:0; background:var(--luar); color:var(--teks); font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:13px; line-height:1.5; -webkit-font-smoothing:antialiased; }
   .app { display:grid; grid-template-columns:184px 1fr; gap:12px; padding:12px; min-height:100vh; }
   aside { background:var(--bg); border-radius:18px; padding:14px 8px; position:sticky; top:12px; height:calc(100vh - 24px); display:flex; flex-direction:column; }
-  .merek { display:flex; align-items:center; gap:10px; font-weight:700; font-size:15px; padding:2px 6px 16px; color:var(--aksen); }
+  .merek { display:flex; align-items:center; gap:10px; font-weight:700; font-size:14px; padding:2px 6px 16px; color:var(--aksen); }
   .lipat { margin-left:auto; background:none; border:none; color:var(--redup); cursor:pointer; padding:4px; border-radius:6px; display:flex; }
   .lipat:hover { color:var(--teks); background:var(--kartu); }
-  .merek .logo { flex:none; width:26px; height:26px; border-radius:8px; background:var(--aksen); color:#141414; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; }
+  .merek .logo { flex:none; width:26px; height:26px; border-radius:8px; background:var(--aksen); color:#141414; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; }
   .grup { font-size:11px; letter-spacing:.08em; color:var(--redup); padding:6px 10px 8px; }
   nav { display:flex; flex-direction:column; gap:2px; }
-  nav button { display:flex; align-items:center; gap:10px; background:none; border:none; color:var(--teks); opacity:.82; padding:8px 8px; border-radius:9px; cursor:pointer; font:inherit; font-size:13px; text-align:left; }
+  nav button { display:flex; align-items:center; gap:10px; background:none; border:none; color:var(--teks); opacity:.82; padding:8px 8px; border-radius:9px; cursor:pointer; font:inherit; font-size:12.5px; text-align:left; }
   nav button:hover { background:var(--kartu); opacity:1; }
   nav button.aktif { color:var(--aksen); opacity:1; font-weight:600; background:var(--kartu); }
   main { background:var(--bg); border-radius:18px; padding:22px 26px 90px; min-width:0; }
-  h1 { font-size:26px; font-weight:600; margin:2px 0 20px; }
-  h3 { font-size:13px; font-weight:400; color:var(--redup); margin:-12px 0 16px; }
+  h1 { font-size:19px; font-weight:600; margin:2px 0 18px; }
+  h3 { font-size:12px; font-weight:400; color:var(--redup); margin:-12px 0 16px; }
   .kartu { background:var(--kartu); border:1px solid var(--garis); border-radius:16px; padding:18px; margin-bottom:14px; }
   .meta { color:var(--redup); font-size:12px; margin-bottom:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .chip { padding:4px 10px; border-radius:8px; color:#141414; font-weight:600; font-size:11px; }
-  .quote { white-space:pre-wrap; font-size:16px; line-height:1.65; margin:8px 0 10px; }
+  .chip { padding:2px 8px; border-radius:6px; color:#141414; font-weight:600; font-size:10px; letter-spacing:.03em; }
+  .quote { white-space:pre-wrap; font-size:14px; line-height:1.6; margin:8px 0 10px; }
   .quote .punch { font-weight:600; }
   textarea, input, select { width:100%; background:var(--luar); color:var(--teks); border:1px solid var(--garis); border-radius:10px; padding:10px 12px; font:inherit; }
   textarea { min-height:80px; }
@@ -36,16 +36,16 @@
   .grid2 { display:grid; grid-template-columns:280px 1fr; gap:18px; }
   img.prev, video.prev { width:100%; border-radius:12px; border:1px solid var(--garis); display:block; }
   .kosong { color:var(--redup); text-align:center; padding:40px; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
   th { color:var(--redup); font-weight:500; background:var(--kartu2); }
   th:first-child { border-radius:8px 0 0 8px; } th:last-child { border-radius:0 8px 8px 0; }
   td, th { border-bottom:1px solid var(--garis); padding:10px 8px; text-align:left; vertical-align:top; }
   #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--teks); color:#141414; padding:10px 16px; border-radius:10px; display:none; max-width:90%; white-space:pre-wrap; z-index:9; }
   .redup { color:var(--redup); font-size:12px; }
   .tahap { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px; }
-  .tahap button { background:var(--kartu); border:1px solid var(--garis); color:var(--teks); padding:14px 16px; border-radius:16px; cursor:pointer; font:inherit; text-align:left; display:flex; flex-direction:column; gap:10px; }
-  .tahap button .lbl { display:flex; align-items:center; gap:8px; color:var(--redup); font-size:13px; }
-  .tahap button .n { font-size:28px; font-weight:600; line-height:1; }
+  .tahap button { background:var(--kartu); border:1px solid var(--garis); color:var(--teks); padding:12px 14px; border-radius:14px; cursor:pointer; font:inherit; text-align:left; display:flex; flex-direction:column; gap:8px; }
+  .tahap button .lbl { display:flex; align-items:center; gap:8px; color:var(--redup); font-size:12px; }
+  .tahap button .n { font-size:20px; font-weight:600; line-height:1; }
   .tahap button.aktif { border-color:var(--aksen); }
   .tahap button.aktif .lbl { color:var(--aksen); }
   .tutup { display:none; margin-top:10px; }
@@ -56,11 +56,11 @@
   .proses { display:flex; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--garis); }
   .proses:last-child { border-bottom:none; }
   .proses .q { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .ikon { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle; flex:none; }
+  .ikon { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle; flex:none; }
   [data-tip] { position:relative; }
   .app:not(.mini) nav [data-tip]:hover::after { display:none; }
   [data-tip]:hover::after { content:attr(data-tip); position:absolute; top:calc(100% + 6px); left:50%; transform:translateX(-50%); background:var(--teks); color:#141414; font-size:11px; font-weight:400; padding:3px 8px; border-radius:6px; white-space:nowrap; z-index:5; pointer-events:none; }
-  .ib { width:40px; height:40px; display:inline-flex !important; align-items:center; justify-content:center; padding:0 !important; border-radius:12px !important; }
+  .ib { width:36px; height:36px; display:inline-flex !important; align-items:center; justify-content:center; padding:0 !important; border-radius:12px !important; }
   .ib.utama { width:auto; padding:0 16px !important; gap:8px; }
   .ib.bahaya:hover { color:#F08A6C; border-color:#F08A6C !important; }
   .muter .ikon { animation:putar 1s linear infinite; }
@@ -72,6 +72,21 @@
   .app.mini .lipat { margin:0; }
   .app.mini nav button { justify-content:center; padding:9px 0; }
   .app.mini nav button[data-tip]:hover::after { top:50%; left:calc(100% + 8px); transform:translateY(-50%); }
+  .ubin { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:10px; margin-bottom:14px; }
+  .ubin .kartu { margin:0; padding:12px 14px; }
+  .ubin .lbl { color:var(--redup); font-size:12px; }
+  .ubin .n { font-size:20px; font-weight:600; margin-top:6px; }
+  .judul-k { font-weight:600; font-size:13px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; }
+  .bar { display:grid; grid-template-columns:minmax(0,1.3fr) 2fr 48px; gap:10px; align-items:center; padding:5px 0; }
+  .bar .nm { display:flex; gap:6px; align-items:center; overflow:hidden; white-space:nowrap; font-size:12px; }
+  .bar .nm span:last-child { overflow:hidden; text-overflow:ellipsis; }
+  .bar .rel { background:var(--kartu2); border-radius:4px; height:14px; }
+  .bar .isi { background:var(--aksen); height:14px; border-radius:4px; min-width:2px; }
+  .bar .v { text-align:right; font-variant-numeric:tabular-nums; font-size:12px; }
+  .bar:hover .isi { filter:brightness(1.15); }
+  .grafik svg { width:100%; height:auto; display:block; }
+  .grafik .tt { font-size:11px; }
+  td.ang, th.ang { text-align:right; font-variant-numeric:tabular-nums; }
   @media (max-width:760px){
     .app { grid-template-columns:60px 1fr; padding:6px; gap:6px; }
     aside { padding:12px 6px; } .merek span, .grup, nav button span { display:none; } .merek { padding:2px 4px 16px; }
@@ -94,12 +109,13 @@
 
 <script>
 var DATA = null, HAL = 'antrian';
-var HALAMAN = [['antrian','Antrian'],['jadwal','Jadwal'],['tren','Bahan tren'],['pedoman','Pedoman'],['pengaturan','Pengaturan'],['log','Log']];
+var HALAMAN = [['antrian','Antrian'],['jadwal','Jadwal'],['performa','Performa'],['tren','Bahan tren'],['pedoman','Pedoman'],['pengaturan','Pengaturan'],['log','Log']];
 var TAHAP = null;
 function lipat(){ var a=document.getElementById('app'); a.classList.toggle('mini'); try{ localStorage.setItem('menuMini', a.classList.contains('mini')?'1':''); }catch(e){} }
 document.addEventListener('DOMContentLoaded', function(){ try{ if(localStorage.getItem('menuMini')) document.getElementById('app').classList.add('mini'); }catch(e){} });
 // Ikon garis (gaya Lucide). Label muncul pas kursor diarahkan (data-tip).
 var IKON = {
+  performa:'<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>',
   antrian:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
   jadwal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   tren:'<path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/>',
@@ -182,7 +198,7 @@ function setujuVisual(id,b){
 
 function gambar(){
   nav();
-  var f = {antrian:hAntrian, jadwal:hJadwal, tren:hTren, pedoman:hPedoman, pengaturan:hPengaturan, log:hLog}[HAL];
+  var f = {antrian:hAntrian, jadwal:hJadwal, performa:hPerforma, tren:hTren, pedoman:hPedoman, pengaturan:hPengaturan, log:hLog}[HAL];
   var judul = HALAMAN.filter(function(h){ return h[0]===HAL; })[0][1];
   document.getElementById('isi').innerHTML = '<h1>'+judul+'</h1>'+f();
   if(HAL==='antrian') muatGambar();
@@ -314,6 +330,57 @@ function hPengaturan(){
 function simpanSet(b){ b.disabled=true;
   var rows=[]; document.querySelectorAll('.set').forEach(function(e){ rows.push([e.getAttribute('data-k'), e.value]); });
   google.script.run.withSuccessHandler(function(m){ toast(m); muat(); }).withFailureHandler(gagal).apiSimpanPengaturan(rows); }
+
+
+// ---------- PERFORMA ----------
+// Angka per posting = total sejak tayang (lifetime) dari Instagram, ditarik ulang tiap beberapa hari.
+function fmt(n){ return Number(n||0).toLocaleString('id-ID'); }
+function hPerforma(){
+  var rows = DATA.performa||[], fol = DATA.follower||[];
+  var peta = {}; DATA.konten.forEach(function(k){ peta[k.id]=k; });
+  var tombol = '<div class="tombol" style="margin:-6px 0 16px">'+ib('ulang','Tarik data terbaru','aksi(\'tarikPerforma\',\'\',\'\',this)','','')+ib('pedoman','Bikin laporan Slides','aksi(\'laporan\',\'\',\'\',this)','','')+'</div>';
+  if(!rows.length) return tombol+'<div class="kartu kosong">Belum ada data.</div>';
+  // posting -> tarikan terakhir
+  var akhir = {}; rows.forEach(function(r){ akhir[r[1]] = r; });
+  var posts = Object.keys(akhir).map(function(id){ var r=akhir[id], k=peta[id]||{};
+    return { id:id, eks:r[3], quote:String(k.quote||id).split('\n')[0], tayang:k.jadwal||'', views:+r[7]||0, reach:+r[8]||0, likes:+r[9]||0, comments:+r[10]||0, shares:+r[11]||0, saved:+r[12]||0, tarik:r[0] }; });
+  var jum = function(f){ return posts.reduce(function(s,p){ return s+f(p); },0); };
+  var folAkhir = fol.length ? +fol[fol.length-1][1] : 0;
+  var tarikTerakhir = rows[rows.length-1][0];
+  var h = '<h3>Total sejak tayang · data per '+esc(tarikTerakhir)+'</h3>'+tombol;
+  h += '<div class="ubin">'+[['Posting',posts.length],['Views',jum(function(p){return p.views;})],['Reach',jum(function(p){return p.reach;})],
+    ['Likes',jum(function(p){return p.likes;})],['Share + save',jum(function(p){return p.shares+p.saved;})],['Follower',folAkhir]]
+    .map(function(t){ return '<div class="kartu"><div class="lbl">'+t[0]+'</div><div class="n">'+fmt(t[1])+'</div></div>'; }).join('')+'</div>';
+  // Views per posting (bar horizontal, satu warna)
+  var maks = Math.max.apply(null, posts.map(function(p){ return p.views; }).concat([1]));
+  h += '<div class="kartu"><div class="judul-k">Views per posting</div>'+posts.slice().sort(function(a,b){ return b.views-a.views; }).map(function(p){
+    var tip = p.quote+' · reach '+fmt(p.reach)+' · like '+fmt(p.likes)+' · komen '+fmt(p.comments)+' · share '+fmt(p.shares)+' · save '+fmt(p.saved);
+    return '<div class="bar" title="'+esc(tip)+'"><div class="nm">'+chip(p.eks)+'<span>'+esc(p.quote)+'</span></div><div class="rel"><div class="isi" style="width:'+(p.views/maks*100).toFixed(1)+'%"></div></div><div class="v">'+fmt(p.views)+'</div></div>'; }).join('')+'</div>';
+  // Garis waktu: total views per tarikan, dan follower
+  var perTgl = {}; rows.forEach(function(r){ var t=String(r[0]).slice(0,10); (perTgl[t]=perTgl[t]||{})[r[1]] = +r[7]||0; });
+  var tgl = Object.keys(perTgl).sort(), jalan = {};
+  var titikViews = tgl.map(function(t){ Object.keys(perTgl[t]).forEach(function(id){ jalan[id]=perTgl[t][id]; }); return [t, Object.keys(jalan).reduce(function(s,id){ return s+jalan[id]; },0)]; });
+  h += '<div class="grid2" style="grid-template-columns:1fr 1fr">'+
+    '<div class="kartu grafik"><div class="judul-k">Total views dari waktu ke waktu</div>'+garis(titikViews)+'</div>'+
+    '<div class="kartu grafik"><div class="judul-k">Follower</div>'+garis(fol.map(function(r){ return [r[0], +r[1]||0]; }))+'</div></div>';
+  // Tabel lengkap
+  h += '<div class="kartu"><div class="judul-k">Detail per posting</div><table><tr><th>Posting</th><th>Tayang</th><th class="ang">Views</th><th class="ang">Reach</th><th class="ang">Like</th><th class="ang">Komen</th><th class="ang">Share</th><th class="ang">Save</th></tr>'+
+    posts.map(function(p){ return '<tr><td>'+chip(p.eks)+' '+esc(p.quote)+'</td><td>'+esc(p.tayang)+'</td>'+[p.views,p.reach,p.likes,p.comments,p.shares,p.saved].map(function(v){ return '<td class="ang">'+fmt(v)+'</td>'; }).join('')+'</tr>'; }).join('')+'</table></div>';
+  return h;
+}
+/** Grafik garis kecil (SVG). titik = [[label, angka], ...]. */
+function garis(titik){
+  if(titik.length<2) return '<div class="redup" style="padding:24px 0;text-align:center">'+(titik.length?fmt(titik[0][1])+' per '+esc(titik[0][0])+'. Grafik muncul setelah tarikan kedua.':'Belum ada data.')+'</div>';
+  var W=420,H=160,pl=36,pr=12,pt=12,pb=24, vs=titik.map(function(t){return t[1];});
+  var mx=Math.max.apply(null,vs), mn=Math.min(0,Math.min.apply(null,vs)); if(mx===mn) mx=mn+1;
+  var x=function(i){ return pl+i*(W-pl-pr)/(titik.length-1); }, y=function(v){ return pt+(1-(v-mn)/(mx-mn))*(H-pt-pb); };
+  var s='<svg viewBox="0 0 '+W+' '+H+'">';
+  (mx-mn<2?[mn,mx]:[mn,(mn+mx)/2,mx]).forEach(function(g){ s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="#2B2B2B"/><text x="'+(pl-6)+'" y="'+(y(g)+4)+'" fill="#9A968F" font-size="10" text-anchor="end">'+fmt(Math.round(g))+'</text>'; });
+  s+='<polyline fill="none" stroke="#F2B53C" stroke-width="2" stroke-linejoin="round" points="'+titik.map(function(t,i){ return x(i)+','+y(t[1]); }).join(' ')+'"/>';
+  titik.forEach(function(t,i){ s+='<g><circle cx="'+x(i)+'" cy="'+y(t[1])+'" r="10" fill="transparent"><title>'+esc(t[0])+': '+fmt(t[1])+'</title></circle><circle cx="'+x(i)+'" cy="'+y(t[1])+'" r="4" fill="#F2B53C" stroke="#1A1A1A" stroke-width="2" pointer-events="none"/></g>'; });
+  [0,titik.length-1].forEach(function(i){ s+='<text x="'+x(i)+'" y="'+(H-6)+'" fill="#9A968F" font-size="10" text-anchor="'+(i?'end':'start')+'">'+esc(String(titik[i][0]).slice(5,10))+'</text>'; });
+  return s+'</svg>';
+}
 
 // ---------- LOG ----------
 function hLog(){

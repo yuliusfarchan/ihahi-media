@@ -952,7 +952,10 @@ function apiData() {
   var riset = sheet_('Riset').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0]; }).slice(-20);
   var log = sheet_('Log').getDataRange().getDisplayValues().slice(1).slice(-30).reverse();
   var saran = ''; try { saran = jadwalBerikut_(); } catch (e) {}
-  return { konten: semua, pedoman: ped, pengaturan: set, riset: riset, log: log, siklus: siklusSekarang_(), saranJadwal: saran, hurufPerBaris: hurufPerBaris_(ukuranHuruf_()) };
+  var perf = sheet_('Performa').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[1]; });
+  var fol = sheet_('Follower').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0]; });
+  return { konten: semua, pedoman: ped, pengaturan: set, riset: riset, log: log, siklus: siklusSekarang_(), saranJadwal: saran,
+    hurufPerBaris: hurufPerBaris_(ukuranHuruf_()), performa: perf, follower: fol };
 }
 
 /** Gambar PNG sebagai data URI untuk pratinjau Gate 2. */
@@ -1031,6 +1034,7 @@ function apiAksi_(aksi, id, isi) {
     case 'bikinEvergreen': antre_('evergreen'); return 'Oke, draf evergreen lagi dibikin di belakang. Lo bakal dapet email kalau udah jadi, nggak usah ditungguin.';
     case 'bikinTren': antre_('tren'); return 'Oke, draf tren lagi dibikin di belakang. Lo bakal dapet email kalau udah jadi.';
     case 'laporan': return 'Laporan: ' + buatLaporan();
+    case 'tarikPerforma': tarikPerforma(); return 'Data performa terbaru udah ditarik.';
     case 'tes': return tesKoneksi();
   }
   throw new Error('Aksi tidak dikenal: ' + aksi);
