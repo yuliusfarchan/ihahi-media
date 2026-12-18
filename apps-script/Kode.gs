@@ -173,7 +173,7 @@ function gemini_(prompt, jsonSchema, sekali) {
       t--; tunggu[t + 1] = 0;   // langsung coba model berikutnya tanpa menunggu
       continue;
     }
-    if (kode === 404 || kode === 400 && /not found|not supported/i.test(res.getContentText())) {
+    if (kode === 404 || kode === 400 && /not found|not supported|model name/i.test(res.getContentText())) {
       // Nama model salah / nggak tersedia: catat, lalu coba model berikutnya.
       log_('gemini_', 'WARN', 'Model ' + m + ' nggak dikenali Gemini (' + kode + '), dilewati.');
       models = models.filter(function (x) { return x !== m; });
