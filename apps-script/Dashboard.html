@@ -87,11 +87,17 @@
   .grafik svg { width:100%; height:auto; display:block; }
   .grafik .tt { font-size:11px; }
   td.ang, th.ang { text-align:right; font-variant-numeric:tabular-nums; }
+  .daftar { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:14px; align-items:stretch; }
+  .daftar.lebar { grid-template-columns:repeat(auto-fill,minmax(520px,1fr)); }
+  .daftar > .kartu { margin:0; display:flex; flex-direction:column; }
+  .daftar > .kartu:not(.grid2) > .tombol:last-child { margin-top:auto; padding-top:12px; }
+  .daftar .grid2 { display:grid; grid-template-columns:200px 1fr; }
+  .daftar .grid2 video.prev, .daftar .grid2 img.prev { max-height:250px; object-fit:contain; background:#000; }
   @media (max-width:760px){
     .app { grid-template-columns:60px 1fr; padding:6px; gap:6px; }
     aside { padding:12px 6px; } .merek span, .grup, nav button span { display:none; } .merek { padding:2px 4px 16px; }
     nav button { justify-content:center; padding:10px 0; } main { padding:16px 14px 80px; }
-    .grid2 { grid-template-columns:1fr; }
+    .grid2, .daftar .grid2 { grid-template-columns:1fr; } .daftar, .daftar.lebar { grid-template-columns:1fr; }
   }
 </style>
 </head>
@@ -223,7 +229,7 @@ function hAntrian(){
   var s = t.filter(function(x){ return x[0]===TAHAP; })[0];
   if(!s[2].length) h += '<div class="kartu kosong">Kosong.</div>';
   else if(s[0]==='proses') h += '<div class="kartu">'+s[2].map(function(x){ return '<div class="proses">'+chip(x.ekspresi)+'<span class="q">'+esc(String(x.quote).split('\n')[0])+'</span><span class="redup">'+(x.status==='Antre visual'?'bikin gambar':'bikin video')+'</span><span class="tombol" style="margin:0">'+ib('batal','Batalkan','aksi(\'batal\',\''+x.id+'\',\'\',this)')+'</span></div>'; }).join('')+'</div>';
-  else h += s[2].map(s[3]).join('');
+  else h += '<div class="daftar '+(s[0]==='video'||s[0]==='gambar'?'lebar':'')+'">'+s[2].map(s[3]).join('')+'</div>';
   return h;
 }
 function buka(id){ document.getElementById(id).classList.toggle('buka'); }
