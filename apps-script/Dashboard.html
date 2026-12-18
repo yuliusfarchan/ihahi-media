@@ -2,73 +2,85 @@
 <html>
 <head>
 <base target="_top">
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#1F1E1C; --kartu:#2A2926; --garis:#3A3935; --teks:#F3EFE7; --redup:#A9A398;
+  :root { --luar:#0B0B0B; --bg:#141414; --kartu:#1A1A1A; --kartu2:#222; --garis:#2B2B2B; --teks:#F3EFE7; --redup:#9A968F; --aksen:#F2B53C;
     --HAHAHA:#F2B53C; --HIHIHI:#F08A6C; --HUHUHU:#7FA3C7; --HEHEHE:#B7AED6; --HOHOHO:#8DB38B; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--teks); font-family:'Space Mono',monospace; font-size:14px; }
-  header { display:flex; gap:6px; align-items:center; padding:14px 18px; border-bottom:1px solid var(--garis); flex-wrap:wrap; position:sticky; top:0; background:var(--bg); z-index:2; }
-  header b { margin-right:14px; }
-  nav button { background:none; border:1px solid var(--garis); color:var(--redup); padding:6px 10px; border-radius:6px; cursor:pointer; font:inherit; }
-  nav button.aktif { color:var(--teks); border-color:var(--teks); }
-  main { padding:18px; max-width:980px; margin:auto; }
-  .kartu { background:var(--kartu); border:1px solid var(--garis); border-radius:10px; padding:16px; margin-bottom:14px; }
-  .meta { color:var(--redup); font-size:12px; margin-bottom:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .chip { padding:2px 8px; border-radius:20px; color:#1F1E1C; font-weight:700; font-size:11px; }
-  .quote { white-space:pre-wrap; font-size:16px; line-height:1.5; margin:8px 0; }
+  body { margin:0; background:var(--luar); color:var(--teks); font-family:'Inter',system-ui,sans-serif; font-size:14px; }
+  .app { display:grid; grid-template-columns:230px 1fr; gap:12px; padding:12px; min-height:100vh; }
+  aside { background:var(--bg); border-radius:18px; padding:18px 12px; position:sticky; top:12px; height:calc(100vh - 24px); display:flex; flex-direction:column; }
+  .merek { display:flex; align-items:center; gap:10px; font-weight:700; font-size:15px; padding:2px 8px 22px; color:var(--aksen); }
+  .merek .logo { width:28px; height:28px; border-radius:8px; background:var(--aksen); color:#141414; display:flex; align-items:center; justify-content:center; font-family:'Space Mono',monospace; font-size:13px; }
+  .grup { font-size:11px; letter-spacing:.08em; color:var(--redup); padding:6px 10px 8px; }
+  nav { display:flex; flex-direction:column; gap:2px; }
+  nav button { display:flex; align-items:center; gap:12px; background:none; border:none; color:var(--teks); opacity:.82; padding:10px 10px; border-radius:10px; cursor:pointer; font:inherit; font-size:14px; text-align:left; }
+  nav button:hover { background:var(--kartu); opacity:1; }
+  nav button.aktif { color:var(--aksen); opacity:1; font-weight:600; background:var(--kartu); }
+  main { background:var(--bg); border-radius:18px; padding:22px 26px 90px; min-width:0; }
+  h1 { font-size:26px; font-weight:600; margin:2px 0 20px; }
+  h3 { font-size:13px; font-weight:400; color:var(--redup); margin:-12px 0 16px; }
+  .kartu { background:var(--kartu); border:1px solid var(--garis); border-radius:16px; padding:18px; margin-bottom:14px; }
+  .meta { color:var(--redup); font-size:12px; margin-bottom:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .chip { padding:4px 10px; border-radius:8px; color:#141414; font-weight:600; font-size:11px; }
+  .quote { white-space:pre-wrap; font-family:'Space Mono',monospace; font-size:15px; line-height:1.55; margin:8px 0 10px; }
   .quote .punch { font-weight:700; }
-  textarea, input, select { width:100%; background:var(--bg); color:var(--teks); border:1px solid var(--garis); border-radius:6px; padding:8px; font:inherit; }
-  textarea { min-height:70px; }
-  .tombol { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
-  .tombol button { padding:8px 12px; border-radius:6px; border:1px solid var(--garis); background:none; color:var(--teks); cursor:pointer; font:inherit; }
-  .tombol button.utama { background:var(--teks); color:var(--bg); border-color:var(--teks); font-weight:700; }
-  .grid2 { display:grid; grid-template-columns: 300px 1fr; gap:16px; }
-  @media (max-width:700px){ .grid2 { grid-template-columns:1fr; } }
-  img.prev, video.prev { width:100%; border-radius:8px; border:1px solid var(--garis); }
+  textarea, input, select { width:100%; background:var(--luar); color:var(--teks); border:1px solid var(--garis); border-radius:10px; padding:10px 12px; font:inherit; }
+  textarea { min-height:80px; font-family:'Space Mono',monospace; font-size:13px; }
+  .tombol { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .tombol button { padding:8px 14px; border-radius:10px; border:1px solid var(--garis); background:none; color:var(--teks); cursor:pointer; font:inherit; }
+  .tombol button:hover { background:var(--kartu2); }
+  .tombol button.utama { background:var(--teks); color:#141414; border-color:var(--teks); font-weight:600; }
+  .grid2 { display:grid; grid-template-columns:280px 1fr; gap:18px; }
+  img.prev, video.prev { width:100%; border-radius:12px; border:1px solid var(--garis); display:block; }
   .kosong { color:var(--redup); text-align:center; padding:40px; }
-  table { width:100%; border-collapse:collapse; font-size:12px; }
-  td, th { border-bottom:1px solid var(--garis); padding:6px; text-align:left; vertical-align:top; }
-  #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--teks); color:var(--bg); padding:10px 16px; border-radius:8px; display:none; max-width:90%; white-space:pre-wrap; }
-  h3 { margin:6px 0 12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { color:var(--redup); font-weight:500; background:var(--kartu2); }
+  th:first-child { border-radius:8px 0 0 8px; } th:last-child { border-radius:0 8px 8px 0; }
+  td, th { border-bottom:1px solid var(--garis); padding:10px 8px; text-align:left; vertical-align:top; }
+  #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:var(--teks); color:#141414; padding:10px 16px; border-radius:10px; display:none; max-width:90%; white-space:pre-wrap; z-index:9; }
   .redup { color:var(--redup); font-size:12px; }
-  .tahap { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
-  .tahap button { background:none; border:1px solid var(--garis); color:var(--redup); padding:6px 12px; border-radius:20px; cursor:pointer; font:inherit; font-size:13px; }
-  .tahap button.aktif { color:var(--bg); background:var(--teks); border-color:var(--teks); font-weight:700; }
-  .tahap button .n { opacity:.7; margin-left:4px; }
-  .kecil { font-size:12px !important; padding:5px 9px !important; }
-  .tutup { display:none; margin-top:8px; }
+  .tahap { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px; }
+  .tahap button { background:var(--kartu); border:1px solid var(--garis); color:var(--teks); padding:14px 16px; border-radius:16px; cursor:pointer; font:inherit; text-align:left; display:flex; flex-direction:column; gap:10px; }
+  .tahap button .lbl { display:flex; align-items:center; gap:8px; color:var(--redup); font-size:13px; }
+  .tahap button .n { font-size:28px; font-weight:600; line-height:1; }
+  .tahap button.aktif { border-color:var(--aksen); }
+  .tahap button.aktif .lbl { color:var(--aksen); }
+  .tutup { display:none; margin-top:10px; }
   .tutup.buka { display:block; }
-  .opsi { display:flex; gap:8px; align-items:flex-start; padding:8px; border:1px solid var(--garis); border-radius:8px; margin:6px 0; cursor:pointer; }
-  .opsi:has(input:checked) { border-color:var(--teks); }
-  .opsi input { width:auto; margin-top:3px; }
-  .proses { display:flex; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--garis); }
+  .opsi { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid var(--garis); border-radius:12px; margin:8px 0; cursor:pointer; }
+  .opsi:has(input:checked) { border-color:var(--aksen); background:rgba(242,181,60,.06); }
+  .opsi input { width:auto; margin-top:3px; accent-color:var(--aksen); }
+  .proses { display:flex; gap:12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--garis); }
   .proses:last-child { border-bottom:none; }
   .proses .q { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .bawah { margin-top:28px; padding-top:14px; border-top:1px solid var(--garis); }
-  .ikon { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle; }
+  .ikon { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle; flex:none; }
   [data-tip] { position:relative; }
-  [data-tip]:hover::after { content:attr(data-tip); position:absolute; top:calc(100% + 6px); left:50%; transform:translateX(-50%); background:var(--teks); color:var(--bg); font-size:11px; font-weight:400; padding:3px 7px; border-radius:4px; white-space:nowrap; z-index:5; pointer-events:none; }
-  nav { display:flex; gap:4px; }
-  nav button { width:38px; height:38px; display:inline-flex; align-items:center; justify-content:center; padding:0 !important; border-color:transparent !important; }
-  nav button.aktif { background:var(--kartu); border-color:var(--garis) !important; }
-  .ib { width:40px; height:40px; display:inline-flex !important; align-items:center; justify-content:center; padding:0 !important; border-radius:50% !important; }
-  .ib.utama { width:auto; padding:0 16px !important; border-radius:20px !important; gap:6px; }
+  [data-tip]:hover::after { content:attr(data-tip); position:absolute; top:calc(100% + 6px); left:50%; transform:translateX(-50%); background:var(--teks); color:#141414; font-size:11px; font-weight:400; padding:3px 8px; border-radius:6px; white-space:nowrap; z-index:5; pointer-events:none; }
+  .ib { width:40px; height:40px; display:inline-flex !important; align-items:center; justify-content:center; padding:0 !important; border-radius:12px !important; }
+  .ib.utama { width:auto; padding:0 16px !important; gap:8px; }
   .ib.bahaya:hover { color:#F08A6C; border-color:#F08A6C !important; }
-  .tahap button { display:inline-flex; align-items:center; gap:6px; }
   .muter .ikon { animation:putar 1s linear infinite; }
   @keyframes putar { to { transform:rotate(360deg); } }
-  .fab { position:fixed; right:22px; bottom:22px; display:flex; gap:8px; }
-  .fab button { width:46px; height:46px; border-radius:50%; border:1px solid var(--garis); background:var(--kartu); color:var(--teks); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
-  .fab [data-tip]:hover::after { top:auto; bottom:calc(100% + 6px); }
+  .aksi-bawah { margin-top:auto; display:flex; flex-direction:column; gap:2px; border-top:1px solid var(--garis); padding-top:10px; }
+  @media (max-width:760px){
+    .app { grid-template-columns:60px 1fr; padding:6px; gap:6px; }
+    aside { padding:12px 6px; } .merek span, .grup, nav button span { display:none; } .merek { padding:2px 4px 16px; }
+    nav button { justify-content:center; padding:10px 0; } main { padding:16px 14px 80px; }
+    .grid2 { grid-template-columns:1fr; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <b>i.hahihuheho Studio</b>
+<div class="app">
+<aside>
+  <div class="merek"><div class="logo">y</div><span>y.u.s. krja</span></div>
+  <div class="grup">MENU</div>
   <nav id="nav"></nav>
-</header>
+  <nav class="aksi-bawah" id="aksiBawah"></nav>
+</aside>
 <main id="isi"><div class="kosong">Memuat…</div></main>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -126,7 +138,11 @@ function aksi(a,id,isi,tombol){
 }
 function nav(){
   document.getElementById('nav').innerHTML = HALAMAN.map(function(h){
-    return '<button class="'+(HAL===h[0]?'aktif':'')+'" data-tip="'+h[1]+'" onclick="HAL=\''+h[0]+'\';gambar()">'+I(h[0])+'</button>'; }).join('');
+    return '<button class="'+(HAL===h[0]?'aktif':'')+'" onclick="HAL=\''+h[0]+'\';gambar()">'+I(h[0])+'<span>'+h[1]+'</span></button>'; }).join('');
+  document.getElementById('aksiBawah').innerHTML =
+    '<button onclick="aksi(\'bikinEvergreen\',\'\',\'\',this)">'+I('daun')+'<span>Draf evergreen</span></button>'+
+    '<button onclick="aksi(\'bikinTren\',\'\',\'\',this)">'+I('api')+'<span>Draf tren</span></button>'+
+    '<button onclick="aksi(\'tes\',\'\',\'\',this)">'+I('sinyal')+'<span>Tes koneksi</span></button>';
 }
 function chip(e){ return '<span class="chip" style="background:var(--'+e+')">'+e+'</span>'; }
 function quoteHtml(q){
@@ -156,7 +172,8 @@ function setujuVisual(id,b){
 function gambar(){
   nav();
   var f = {antrian:hAntrian, jadwal:hJadwal, tren:hTren, pedoman:hPedoman, pengaturan:hPengaturan, log:hLog}[HAL];
-  document.getElementById('isi').innerHTML = f();
+  var judul = HALAMAN.filter(function(h){ return h[0]===HAL; })[0][1];
+  document.getElementById('isi').innerHTML = '<h1>'+judul+'</h1>'+f();
   if(HAL==='antrian') muatGambar();
 }
 
@@ -168,19 +185,18 @@ function hAntrian(){
     ['konsep','Konsep', by(function(x){ return x.status==='Draft' || x.status==='Revisi'; }), kartuKonsep],
     ['gambar','Gambar', by(function(x){ return x.status==='Cek gambar'; }), kartuGambar],
     ['video','Video & lagu', by(function(x){ return x.status==='Visual siap'; }), kartuVisual],
-    ['proses','Lagi diproses', by(function(x){ return x.status==='Konsep OK' || x.status==='Antre visual'; }), null],
+    ['proses','Diproses', by(function(x){ return x.status==='Konsep OK' || x.status==='Antre visual'; }), null],
     ['gagal','Gagal', by(function(x){ return x.status==='Gagal'; }), kartuGagal]
   ];
   if(!TAHAP || !t.some(function(s){ return s[0]===TAHAP; })){
     var isi = t.filter(function(s){ return s[2].length && s[0]!=='proses'; })[0]; TAHAP = isi ? isi[0] : 'konsep';
   }
   var h = '<div class="tahap">'+t.filter(function(s){ return s[0]!=='gagal' || s[2].length; }).map(function(s){
-    return '<button class="'+(TAHAP===s[0]?'aktif':'')+'" data-tip="'+s[1]+'" onclick="TAHAP=\''+s[0]+'\';gambar()">'+I(s[0])+'<span class="n">'+s[2].length+'</span></button>'; }).join('')+'</div>';
+    return '<button class="'+(TAHAP===s[0]?'aktif':'')+'" onclick="TAHAP=\''+s[0]+'\';gambar()"><span class="lbl">'+I(s[0])+s[1]+'</span><span class="n">'+s[2].length+'</span></button>'; }).join('')+'</div>';
   var s = t.filter(function(x){ return x[0]===TAHAP; })[0];
   if(!s[2].length) h += '<div class="kartu kosong">Kosong.</div>';
   else if(s[0]==='proses') h += '<div class="kartu">'+s[2].map(function(x){ return '<div class="proses">'+chip(x.ekspresi)+'<span class="q">'+esc(String(x.quote).split('\n')[0])+'</span><span class="redup">'+(x.status==='Antre visual'?'bikin gambar':'bikin video')+'</span><span class="tombol" style="margin:0">'+ib('batal','Batalkan','aksi(\'batal\',\''+x.id+'\',\'\',this)')+'</span></div>'; }).join('')+'</div>';
   else h += s[2].map(s[3]).join('');
-  h += '<div class="fab"><button data-tip="Bikin draf evergreen" onclick="aksi(\'bikinEvergreen\',\'\',\'\',this)">'+I('daun')+'</button><button data-tip="Bikin draf tren" onclick="aksi(\'bikinTren\',\'\',\'\',this)">'+I('api')+'</button><button data-tip="Tes koneksi" onclick="aksi(\'tes\',\'\',\'\',this)">'+I('sinyal')+'</button></div>';
   return h;
 }
 function buka(id){ document.getElementById(id).classList.toggle('buka'); }
@@ -244,7 +260,7 @@ function simpanTeks(id,b,lanjut){
 function hJadwal(){
   var k = DATA.konten.filter(function(x){ return x.status==='Siap tayang' || x.status==='Tayang'; })
     .sort(function(a,b){ return a.jadwal<b.jadwal?1:-1; });
-  return '<h3>Jadwal & yang sudah tayang · siklus '+DATA.siklus+'</h3><div class="kartu"><table><tr><th>Jadwal</th><th>Ekspresi</th><th>Quote</th><th>Status</th><th></th></tr>'+
+  return '<h3>Siklus '+DATA.siklus+'</h3><div class="kartu"><table><tr><th>Jadwal</th><th>Ekspresi</th><th>Quote</th><th>Status</th><th></th></tr>'+
     k.map(function(x){ return '<tr><td>'+esc(x.jadwal)+'</td><td>'+chip(x.ekspresi)+'</td><td>'+esc(String(x.quote).replace(/\n+/g,' / '))+'</td><td>'+
       (x.permalink?'<a style="color:inherit" target="_blank" href="'+esc(x.permalink)+'">Tayang ↗</a>':esc(x.status))+'</td><td>'+
       (x.status==='Siap tayang'?'<button style="background:none;border:1px solid var(--garis);color:var(--teks);border-radius:6px;padding:4px 8px;cursor:pointer;font:inherit" onclick="aksi(\'batal\',\''+x.id+'\',\'\',this)">Batalkan</button>':'')+'</td></tr>'; }).join('')+'</table></div>';
@@ -252,7 +268,7 @@ function hJadwal(){
 
 // ---------- BAHAN TREN ----------
 function hTren(){
-  return '<h3>Bahan tren</h3><div class="kartu">'+
+  return '<div class="kartu">'+
     '<input id="r-s" placeholder="Sumber (misal: TikTok)"><textarea id="r-i" placeholder="Link atau isi tren"></textarea><input id="r-c" placeholder="Catatan (opsional)">'+
     '<div class="tombol"><button class="utama" onclick="tambahRiset(this)">Tambah</button></div></div>'+
     '<div class="kartu"><table><tr><th>Tanggal</th><th>Sumber</th><th>Isi</th><th>Status</th></tr>'+
@@ -265,7 +281,7 @@ function tambahRiset(b){ b.disabled=true;
 // ---------- PEDOMAN ----------
 function hPedoman(){
   var versi = DATA.pedoman.length ? DATA.pedoman[0][2] : '';
-  return '<h3>Pedoman gaya '+esc(versi)+'</h3>'+
+  return '<h3>Versi '+esc(versi)+'</h3>'+
     DATA.pedoman.map(function(r,i){ return '<div class="kartu"><input class="pb" value="'+esc(r[0])+'"><textarea class="pi" style="min-height:90px;margin-top:6px">'+esc(r[1])+'</textarea></div>'; }).join('')+
     '<div class="kartu"><input class="pb" placeholder="Bagian baru (misal: aturan_8)"><textarea class="pi" style="margin-top:6px" placeholder="Isi"></textarea></div>'+
     '<div class="tombol"><button class="utama" onclick="simpanPedoman(this)">Simpan pedoman</button></div>';
@@ -279,7 +295,7 @@ function simpanPedoman(b){ b.disabled=true;
 function cari(k){ var r=DATA.pengaturan.filter(function(x){return x[0]===k;})[0]; return r?r[1]:''; }
 function hPengaturan(){
   var sembunyi = ['template_slides_id','folder_wajah_id','versi_graph_api'];
-  return '<h3>Pengaturan posting</h3><div class="kartu"><table>'+DATA.pengaturan.filter(function(r){ return sembunyi.indexOf(r[0])<0; }).map(function(r){
+  return '<div class="kartu"><table>'+DATA.pengaturan.filter(function(r){ return sembunyi.indexOf(r[0])<0; }).map(function(r){
     var warna = /^#[0-9A-Fa-f]{6}$/.test(r[1]) ? '<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:'+r[1]+';vertical-align:middle;margin-right:6px"></span>' : '';
     return '<tr><td style="width:34%" title="'+esc(r[2])+'"><b>'+esc(r[0])+'</b></td><td>'+warna+'<input class="set" data-k="'+esc(r[0])+'" value="'+esc(r[1])+'"></td></tr>'; }).join('')+
     '</table><div class="tombol"><button class="utama" onclick="simpanSet(this)">Simpan pengaturan</button></div></div>';
@@ -290,7 +306,7 @@ function simpanSet(b){ b.disabled=true;
 
 // ---------- LOG ----------
 function hLog(){
-  return '<h3>Log</h3><div class="kartu"><table>'+DATA.log.map(function(r){ return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td></tr>'; }).join('')+'</table>'+
+  return '<div class="kartu"><table>'+DATA.log.map(function(r){ return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td></tr>'; }).join('')+'</table>'+
     '<div class="tombol"><button onclick="aksi(\'laporan\',\'\',\'\',this)">Bikin laporan sekarang</button></div></div>';
 }
 

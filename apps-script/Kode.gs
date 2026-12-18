@@ -936,7 +936,7 @@ function tesKoneksi() {
 
 function doGet() {
   return HtmlService.createTemplateFromFile('Dashboard').evaluate()
-    .setTitle('i.hahihuheho Studio')
+    .setTitle('y.u.s. krja')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
