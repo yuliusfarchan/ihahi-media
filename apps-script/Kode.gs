@@ -123,6 +123,21 @@ function emailNotif_(judul, isi) {
 
 // ====================== GEMINI ======================
 
+var PESAN_KUOTA_HABIS = 'Kuota Gemini harian habis (reset jam 15.00 WIB). Isi model_cadangan di Pengaturan biar ada jatah kedua.';
+
+function kuotaHabis_(model) {
+  var s = PropertiesService.getScriptProperties().getProperty('GEMINI_HABIS_' + model);
+  return s && Date.now() < Number(s);
+}
+
+/** Tandai kuota harian model habis sampai reset berikutnya (00.00 waktu Pasifik = 08.00 UTC). */
+function tandaiKuotaHabis_(model) {
+  var reset = new Date(); reset.setUTCHours(8, 0, 0, 0);
+  if (reset.getTime() <= Date.now()) reset.setUTCDate(reset.getUTCDate() + 1);
+  PropertiesService.getScriptProperties().setProperty('GEMINI_HABIS_' + model, String(reset.getTime()));
+  log_('gemini_', 'WARN', 'Kuota harian ' + model + ' habis, dilewati sampai ' + Utilities.formatDate(reset, TZ, 'yyyy-MM-dd HH:mm') + ' WIB');
+}
+
 function gemini_(prompt, jsonSchema, sekali) {
   var p = pengaturan_();
   var model = p.model_gemini || 'gemini-4-hydrogen';
@@ -135,9 +150,13 @@ function gemini_(prompt, jsonSchema, sekali) {
     body.generationConfig.responseMimeType = 'application/json';
     body.generationConfig.responseSchema = jsonSchema;
   }
-  var models = [model].concat(p.model_cadangan ? [p.model_cadangan] : []);
+  // Model yang kuota hariannya sudah habis dilewati sampai kuota reset (tengah malam waktu Pasifik = 15.00 WIB),
+  // supaya percobaan ulang nggak ngabisin jatah dan nggak nunggu sia-sia.
+  var models = [model].concat(p.model_cadangan ? [p.model_cadangan] : []).filter(function (m) { return !kuotaHabis_(m); });
+  if (!models.length) throw new Error(PESAN_KUOTA_HABIS);
   var res, tunggu = sekali ? [0, 4000] : [0, 5000, 15000, 30000];
   for (var t = 0; t < tunggu.length; t++) {
+    if (!models.length) throw new Error(PESAN_KUOTA_HABIS);
     if (tunggu[t]) Utilities.sleep(tunggu[t]);
     var m = models[Math.min(sekali ? t : Math.floor(t / 2), models.length - 1)];
     res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
@@ -146,8 +165,15 @@ function gemini_(prompt, jsonSchema, sekali) {
       payload: JSON.stringify(body)
     });
     var kode = res.getResponseCode();
+    if (kode === 429 && /per ?day|PerDay|requests per day/i.test(res.getContentText())) {
+      tandaiKuotaHabis_(m);
+      models = models.filter(function (x) { return x !== m; });
+      t--; tunggu[t + 1] = 0;   // langsung coba model berikutnya tanpa menunggu
+      continue;
+    }
     if (kode !== 503 && kode !== 429 && kode !== 500) break; // selain sibuk/limit, jangan diulang
   }
+  if (!res) throw new Error(PESAN_KUOTA_HABIS);
   if (res.getResponseCode() !== 200) throw new Error('Gemini ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 500));
   var j = JSON.parse(res.getContentText());
   var teks = j.candidates[0].content.parts.map(function (x) { return x.text || ''; }).join('');
@@ -366,7 +392,10 @@ function opsiSound_(k, kecuali, petunjuk) {
     if (out.length) return out;
     log_('opsiSound_', 'WARN', (k.id || '') + ': jawaban Gemini tidak terpakai, pakai 3 tren teratas: ' + JSON.stringify(hasil).slice(0, 300));
   } catch (e) { log_('opsiSound_', 'WARN', (k.id || '') + ': Gemini gagal, pakai 3 tren teratas: ' + e.message); }
-  return tren.slice(0, 3);
+  return tren.slice(0, 3).map(function (t) {
+    t.alasan = 'AI lagi nggak bisa dipakai, ini cuma urutan tren (belum dicocokin sama isi quote' + (petunjuk ? ' dan arahan lo' : '') + ')';
+    t.tanpaAI = true; return t;
+  });
 }
 
 /** Isi sound_opsi dan pasang pilihan pertama sebagai sound default. */
@@ -624,6 +653,7 @@ function kerjakanAntrian() {
       if (jenis === 'evergreen') buatEvergreen(); else buatTren();
       pr.deleteProperty('ANTRIAN_' + jenis);
     } catch (e) {
+      if (e.message === PESAN_KUOTA_HABIS) return;   // tunggu kuota reset, jangan dihitung percobaan gagal
       var n = Number(coba) + 1;
       log_('kerjakanAntrian', 'WARN', jenis + ' percobaan ' + n + ': ' + e.message);
       if (n >= 8) { pr.deleteProperty('ANTRIAN_' + jenis); emailNotif_('Draf ' + jenis + ' gagal dibuat', 'Sudah dicoba 8 kali selama ~2 jam. Error terakhir: ' + e.message); }
@@ -954,10 +984,16 @@ function apiAksi_(aksi, id, isi) {
       var judulV = ubahV.sound_judul || k.sound_judul;
       return 'Dijadwalkan ' + ubahV.jadwal + (judulV ? ' dengan sound ' + judulV : ' (tanpa sound)') + '.';
     case 'ulangSound':        // cari 3 lagu lain, tanpa menyentuh teks/gambar/video
-      var lama = []; try { lama = JSON.parse(k.sound_opsi || '[]').map(function (o) { return String(o.id); }); } catch (e) {}
+      var prS = PropertiesService.getScriptProperties(), kunciS = 'SOUND_DILIHAT_' + k.id;
+      var lama = []; try { lama = JSON.parse(prS.getProperty(kunciS) || '[]'); } catch (e) {}
+      try { JSON.parse(k.sound_opsi || '[]').forEach(function (o) { if (lama.indexOf(String(o.id)) < 0) lama.push(String(o.id)); }); } catch (e) {}
       var hasilS = pasangOpsiSound_(k, lama, isi);
+      if (!hasilS && lama.length) { lama = []; hasilS = pasangOpsiSound_(k, lama, isi); }   // semua udah pernah muncul: mulai dari awal
       if (!hasilS) return 'Belum ada lagu tren lain yang bisa dipilih. Coba lagi setelah daftar tren diperbarui.';
-      return 'Dapat 3 pilihan lagu baru. Videonya tidak berubah.';
+      prS.setProperty(kunciS, JSON.stringify(lama));
+      var opsiBaru = []; try { opsiBaru = JSON.parse(hasilS.sound_opsi); } catch (e) {}
+      if (opsiBaru.length && opsiBaru[0].tanpaAI) return 'AI lagi nggak bisa dipakai (kuota Gemini habis), jadi ini cuma 3 lagu tren berikutnya, belum disesuaiin sama arahan lo. Videonya tidak berubah.';
+      return 'Dapat 3 pilihan lagu baru' + (isi ? ' sesuai arahan lo' : '') + '. Videonya tidak berubah.';
     case 'revisiVisual':
       setKonten_(k._baris, { status: 'Revisi', komentar_revisi: isi }); return 'Ditandai revisi.';
     case 'tolak':
