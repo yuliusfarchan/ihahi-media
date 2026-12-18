@@ -126,6 +126,9 @@ function lipat(){ var a=document.getElementById('app'); a.classList.toggle('mini
 document.addEventListener('DOMContentLoaded', function(){ try{ if(localStorage.getItem('menuMini')) document.getElementById('app').classList.add('mini'); }catch(e){} });
 // Ikon garis (gaya Lucide). Label muncul pas kursor diarahkan (data-tip).
 var IKON = {
+  tambah:'<path d="M12 5v14M5 12h14"/>',
+  bookmark:'<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+  acak:'<path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>',
   ide:'<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/>',
   performa:'<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>',
   antrian:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
@@ -179,7 +182,7 @@ function nav(){
   document.getElementById('nav').innerHTML = HALAMAN.map(function(h){
     return '<button class="'+(HAL===h[0]?'aktif':'')+'" data-tip="'+h[1]+'" onclick="HAL=\''+h[0]+'\';gambar()">'+I(h[0])+'<span>'+h[1]+'</span></button>'; }).join('');
   document.getElementById('aksiBawah').innerHTML =
-    '<button onclick="aksi(\'bikinDraf\',\'\',\'\',this)" data-tip="Bikin draf">'+I('konsep')+'<span>Bikin draf</span></button>'+
+
     '<button onclick="aksi(\'tes\',\'\',\'\',this)" data-tip="Tes koneksi">'+I('sinyal')+'<span>Tes koneksi</span></button>';
 }
 function chip(e){ return '<span class="chip" style="background:var(--'+e+')">'+e+'</span>'; }
@@ -232,6 +235,12 @@ function hAntrian(){
   var h = '<div class="tahap">'+t.filter(function(s){ return s[0]!=='gagal' || s[2].length; }).map(function(s){
     return '<button class="'+(TAHAP===s[0]?'aktif':'')+'" onclick="TAHAP=\''+s[0]+'\';gambar()"><span class="lbl">'+I(s[0])+s[1]+'</span><span class="n">'+s[2].length+'</span></button>'; }).join('')+'</div>';
   var s = t.filter(function(x){ return x[0]===TAHAP; })[0];
+  if(TAHAP==='konsep'){
+    var simpan = by(function(x){ return x.status==='Disimpan'; });
+    h += '<div class="tombol" style="margin:-4px 0 14px">'+ib('tambah','Minta 1 konsep baru','aksi(\'drafSatu\',\'\',\'\',this)','utama','1 konsep')+ib('tambah','Minta 3 konsep baru','aksi(\'bikinDraf\',\'\',\'\',this)','','3')+
+      (simpan.length?'<button class="ib utama" style="background:none;color:var(--teks);border-color:var(--garis)" onclick="buka(\'disimpan\')">'+I('bookmark')+'<span>Disimpan '+simpan.length+'</span></button>':'')+'</div>'+
+      (simpan.length?'<div class="tutup" id="disimpan" style="margin-bottom:16px"><div class="daftar">'+simpan.map(kartuSimpan).join('')+'</div></div>':'');
+  }
   if(!s[2].length) h += '<div class="kartu kosong">Kosong.</div>';
   else if(s[0]==='proses') h += '<div class="kartu">'+s[2].map(function(x){ return '<div class="proses">'+chip(x.ekspresi)+'<span class="q">'+esc(String(x.quote).split('\n')[0])+'</span><span class="redup">'+(x.status==='Antre visual'?'bikin gambar':'bikin video')+'</span><span class="tombol" style="margin:0">'+ib('batal','Batalkan','aksi(\'batal\',\''+x.id+'\',\'\',this)')+'</span></div>'; }).join('')+'</div>';
   else h += '<div class="daftar '+(s[0]==='video'||s[0]==='gambar'?'lebar':'')+'">'+s[2].map(s[3]).join('')+'</div>';
@@ -262,6 +271,11 @@ function kartuKonsep(x){
     kotakRevisi(x,'revisiKonsep')+
     '<div class="tombol">'+ib('cek','Setuju, bikin gambar','aksi(\'setujuKonsep\',\''+x.id+'\',\'\',this)','utama','Oke')+
     ib('edit','Edit sendiri','buka(\'ed-'+x.id+'\')')+ib('revisi','Minta AI revisi','buka(\'rv-'+x.id+'\')')+
+    ib('acak','Ganti konsep lain','aksi(\'gantiKonsep\',\''+x.id+'\',\'\',this)')+ib('bookmark','Simpan buat nanti','aksi(\'simpanNanti\',\''+x.id+'\',\'\',this)')+
+    ib('buang','Buang','aksi(\'tolak\',\''+x.id+'\',\'ditolak\',this)','bahaya')+'</div></div>';
+}
+function kartuSimpan(x){
+  return '<div class="kartu">'+meta(x)+insight(x)+quoteHtml(x.quote)+'<div class="tombol">'+ib('batal','Pakai lagi','aksi(\'pakaiLagi\',\''+x.id+'\',\'\',this)','utama','Pakai')+
     ib('buang','Buang','aksi(\'tolak\',\''+x.id+'\',\'ditolak\',this)','bahaya')+'</div></div>';
 }
 function kartuGambar(x){

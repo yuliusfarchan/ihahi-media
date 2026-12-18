@@ -248,7 +248,11 @@ function bahanTren_() {
 /** Bikin n draf konsep. Semua konsep berangkat dari tren/obrolan terkini (tab Riset, diisi AI + manual). */
 function buatDraf(n) {
   var p = pengaturan_();
-  n = Number(n || (+p.posting_per_minggu || 7) + (+p.draf_cadangan || 0));
+  if (!n) {   // jatah mingguan: isi daftar konsep sampai pas 7 (posting_per_minggu), nggak numpuk
+    var ada = kontenSemua_().filter(function (k) { return k.status === 'Draft' || k.status === 'Revisi'; }).length;
+    n = Math.max(0, (+p.posting_per_minggu || 7) - ada);
+    if (!n) { log_('buatDraf', 'INFO', 'Konsep udah ' + ada + ', nggak perlu nambah.'); return; }
+  }
   var bahan = bahanTren_();
   if (!bahan.length) { try { cariTren(); } catch (e) { log_('buatDraf', 'WARN', 'Cari tren gagal: ' + e.message); } bahan = bahanTren_(); }
   var teksBahan = bahan.map(function (r) { return '- ' + r[2] + ' — ' + r[3] + (r[4] ? ' — sudut: ' + r[4] : ''); }).join('\n');
@@ -262,7 +266,7 @@ function buatDraf(n) {
   }
   var sh = sheet_('Riset'), v = sh.getDataRange().getValues();
   for (var i = 1; i < v.length; i++) if (!v[i][5] && dipakai[String(v[i][2]).trim().toLowerCase()]) sh.getRange(i + 1, 6).setValue('dipakai ' + sekarang_());
-  emailNotif_('Draf konsep siap dicek', n + ' konsep baru menunggu persetujuan.');
+  if (n > 1) emailNotif_('Draf konsep siap dicek', n + ' konsep baru menunggu persetujuan.');
 }
 // Nama lama tetap ada supaya pemicu/antrian lama nggak error.
 function buatEvergreen() { buatDraf(); }
@@ -704,11 +708,11 @@ function antre_(jenis) {
 
 function kerjakanAntrian() {
   var pr = PropertiesService.getScriptProperties();
-  ['draf', 'drafKecil', 'evergreen', 'tren'].forEach(function (jenis) {
+  ['draf', 'drafKecil', 'draf1', 'evergreen', 'tren'].forEach(function (jenis) {
     var coba = pr.getProperty('ANTRIAN_' + jenis);
     if (coba === null) return;
     try {
-      if (jenis === 'draf') buatDraf(); else if (jenis === 'drafKecil') buatDraf(3); else if (jenis === 'evergreen') buatEvergreen(); else buatTren();
+      if (jenis === 'draf') buatDraf(); else if (jenis === 'drafKecil') buatDraf(3); else if (jenis === 'draf1') buatDraf(1); else if (jenis === 'evergreen') buatEvergreen(); else buatTren();
       pr.deleteProperty('ANTRIAN_' + jenis);
     } catch (e) {
       if (e.message === PESAN_KUOTA_HABIS) return;   // tunggu kuota reset, jangan dihitung percobaan gagal
@@ -720,7 +724,7 @@ function kerjakanAntrian() {
   });
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'kerjakanAntrian' && t.getTriggerSource() === ScriptApp.TriggerSource.CLOCK &&
-        pr.getProperty('ANTRIAN_draf') === null && pr.getProperty('ANTRIAN_drafKecil') === null && pr.getProperty('ANTRIAN_evergreen') === null && pr.getProperty('ANTRIAN_tren') === null) ScriptApp.deleteTrigger(t);
+        pr.getProperty('ANTRIAN_draf') === null && pr.getProperty('ANTRIAN_drafKecil') === null && pr.getProperty('ANTRIAN_draf1') === null && pr.getProperty('ANTRIAN_evergreen') === null && pr.getProperty('ANTRIAN_tren') === null) ScriptApp.deleteTrigger(t);
   });
 }
 
@@ -752,7 +756,7 @@ function cekTayang() {
   // Terbitkan dulu yang sudah jatuh tempo, baru kerjaan lain yang lama (bikin draf, render).
   terbitkanJatuhTempo_(0);
   var pr = PropertiesService.getScriptProperties();
-  if (pr.getProperty('ANTRIAN_draf') !== null || pr.getProperty('ANTRIAN_drafKecil') !== null || pr.getProperty('ANTRIAN_evergreen') !== null || pr.getProperty('ANTRIAN_tren') !== null) kerjakanAntrian();
+  if (pr.getProperty('ANTRIAN_draf') !== null || pr.getProperty('ANTRIAN_drafKecil') !== null || pr.getProperty('ANTRIAN_draf1') !== null || pr.getProperty('ANTRIAN_evergreen') !== null || pr.getProperty('ANTRIAN_tren') !== null) kerjakanAntrian();
   if (kontenSemua_().some(function (k) { return k.status === 'Antre visual'; })) kerjakanVisual();
   cekVideo();
   terbitkanJatuhTempo_(0);
@@ -1076,7 +1080,18 @@ function apiAksi_(aksi, id, isi) {
     case 'revisiVisual':
       setKonten_(k._baris, { status: 'Revisi', komentar_revisi: isi }); return 'Ditandai revisi.';
     case 'tolak':
-      setKonten_(k._baris, { status: 'Manual', komentar_revisi: isi || 'ditolak' }); return 'Disingkirkan dari antrian.';
+      setKonten_(k._baris, { status: 'Manual', komentar_revisi: isi || 'ditolak' }); return 'Dibuang.';
+    case 'simpanNanti':   // keep: disimpan dulu, nggak dipakai minggu ini
+      setKonten_(k._baris, { status: 'Disimpan' }); return 'Disimpan buat nanti.';
+    case 'pakaiLagi':
+      setKonten_(k._baris, { status: 'Draft' }); return 'Balik ke daftar konsep.';
+    case 'gantiKonsep':   // buang yang ini, langsung bikin satu konsep baru
+      setKonten_(k._baris, { status: 'Manual', komentar_revisi: 'diganti' });
+      try { buatDraf(1); return 'Konsep baru udah masuk.'; }
+      catch (e) { antre_('draf1'); return 'AI lagi sibuk, konsep pengganti dibikin di belakang.'; }
+    case 'drafSatu':
+      try { buatDraf(1); return 'Satu konsep baru udah masuk.'; }
+      catch (e) { antre_('draf1'); return 'AI lagi sibuk, konsepnya dibikin di belakang.'; }
     case 'ubahTeks':
       var d = JSON.parse(isi);
       setKonten_(k._baris, { quote: d.quote, caption: d.caption, tagar: d.tagar }); return 'Teks disimpan.';
