@@ -334,6 +334,9 @@ function simpanSet(b){ b.disabled=true;
 
 // ---------- PERFORMA ----------
 // Angka per posting = total sejak tayang (lifetime) dari Instagram, ditarik ulang tiap beberapa hari.
+var BULAN = '';
+var NAMA_BULAN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+function labelBulan(b){ return NAMA_BULAN[+b.slice(5,7)-1]+' '+b.slice(0,4); }
 function fmt(n){ return Number(n||0).toLocaleString('id-ID'); }
 function hPerforma(){
   var rows = DATA.performa||[], fol = DATA.follower||[];
@@ -344,10 +347,20 @@ function hPerforma(){
   var akhir = {}; rows.forEach(function(r){ akhir[r[1]] = r; });
   var posts = Object.keys(akhir).map(function(id){ var r=akhir[id], k=peta[id]||{};
     return { id:id, eks:r[3], quote:String(k.quote||id).split('\n')[0], tayang:k.jadwal||'', views:+r[7]||0, reach:+r[8]||0, likes:+r[9]||0, comments:+r[10]||0, shares:+r[11]||0, saved:+r[12]||0, tarik:r[0] }; });
+  var daftarBulan = {}; posts.forEach(function(p){ if(p.tayang) daftarBulan[p.tayang.slice(0,7)] = 1; });
+  daftarBulan = Object.keys(daftarBulan).sort().reverse();
+  if(BULAN && daftarBulan.indexOf(BULAN)<0) BULAN='';
+  if(BULAN){ posts = posts.filter(function(p){ return p.tayang.slice(0,7)===BULAN; });
+    var idOk = {}; posts.forEach(function(p){ idOk[p.id]=1; }); rows = rows.filter(function(r){ return idOk[r[1]]; });
+    fol = fol.filter(function(r){ return String(r[0]).slice(0,7)===BULAN; }); }
+  var pilih = '<select onchange="BULAN=this.value;gambar()" style="width:auto;padding:7px 10px">'+
+    '<option value="">Semua (lifetime)</option>'+daftarBulan.map(function(b){ return '<option value="'+b+'"'+(b===BULAN?' selected':'')+'>'+labelBulan(b)+'</option>'; }).join('')+'</select>';
+  tombol = '<div class="tombol" style="margin:-6px 0 16px;align-items:center">'+pilih+tombol.replace('<div class="tombol" style="margin:-6px 0 16px">','');
   var jum = function(f){ return posts.reduce(function(s,p){ return s+f(p); },0); };
   var folAkhir = fol.length ? +fol[fol.length-1][1] : 0;
-  var tarikTerakhir = rows[rows.length-1][0];
-  var h = '<h3>Total sejak tayang · data per '+esc(tarikTerakhir)+'</h3>'+tombol;
+  var tarikTerakhir = rows.length ? rows[rows.length-1][0] : '';
+  var h = '<h3>'+(BULAN?'Posting yang tayang '+labelBulan(BULAN)+', total sejak tayang':'Semua posting, total sejak tayang')+(tarikTerakhir?' · data per '+esc(tarikTerakhir):'')+'</h3>'+tombol;
+  if(!posts.length) return h+'<div class="kartu kosong">Nggak ada posting di bulan ini.</div>';
   h += '<div class="ubin">'+[['Posting',posts.length],['Views',jum(function(p){return p.views;})],['Reach',jum(function(p){return p.reach;})],
     ['Likes',jum(function(p){return p.likes;})],['Share + save',jum(function(p){return p.shares+p.saved;})],['Follower',folAkhir]]
     .map(function(t){ return '<div class="kartu"><div class="lbl">'+t[0]+'</div><div class="n">'+fmt(t[1])+'</div></div>'; }).join('')+'</div>';
@@ -362,7 +375,7 @@ function hPerforma(){
   var titikViews = tgl.map(function(t){ Object.keys(perTgl[t]).forEach(function(id){ jalan[id]=perTgl[t][id]; }); return [t, Object.keys(jalan).reduce(function(s,id){ return s+jalan[id]; },0)]; });
   h += '<div class="grid2" style="grid-template-columns:1fr 1fr">'+
     '<div class="kartu grafik"><div class="judul-k">Total views dari waktu ke waktu</div>'+garis(titikViews)+'</div>'+
-    '<div class="kartu grafik"><div class="judul-k">Follower</div>'+garis(fol.map(function(r){ return [r[0], +r[1]||0]; }))+'</div></div>';
+    '<div class="kartu grafik"><div class="judul-k">Follower'+(BULAN?' · '+labelBulan(BULAN):'')+'</div>'+garis(fol.map(function(r){ return [r[0], +r[1]||0]; }))+'</div></div>';
   // Tabel lengkap
   h += '<div class="kartu"><div class="judul-k">Detail per posting</div><table><tr><th>Posting</th><th>Tayang</th><th class="ang">Views</th><th class="ang">Reach</th><th class="ang">Like</th><th class="ang">Komen</th><th class="ang">Share</th><th class="ang">Save</th></tr>'+
     posts.map(function(p){ return '<tr><td>'+chip(p.eks)+' '+esc(p.quote)+'</td><td>'+esc(p.tayang)+'</td>'+[p.views,p.reach,p.likes,p.comments,p.shares,p.saved].map(function(v){ return '<td class="ang">'+fmt(v)+'</td>'; }).join('')+'</tr>'; }).join('')+'</table></div>';
