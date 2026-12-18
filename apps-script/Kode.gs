@@ -107,11 +107,11 @@ function awalSiklus_() {
   return new Date(m.slice(0, 10) + 'T00:00:00+07:00');
 }
 
-/** Nomor siklus dua mingguan, dihitung dari Pengaturan mulai_siklus (sebuah hari Senin). */
+/** Nomor minggu (siklus mingguan Senin–Minggu), dihitung dari Pengaturan mulai_siklus (sebuah hari Senin). */
 function siklusSekarang_() {
   var awal = awalSiklus_();
   var hari = Math.floor((new Date() - awal) / 86400000);
-  return 'S' + (Math.floor(hari / 14) + 1);
+  return 'M' + (Math.floor(hari / 7) + 1);
 }
 
 function emailNotif_(judul, isi) {
@@ -248,7 +248,7 @@ function bahanTren_() {
 /** Bikin n draf konsep. Semua konsep berangkat dari tren/obrolan terkini (tab Riset, diisi AI + manual). */
 function buatDraf(n) {
   var p = pengaturan_();
-  n = Number(n || p.draf_per_kali || 5);
+  n = Number(n || (+p.posting_per_minggu || 7) + (+p.draf_cadangan || 0));
   var bahan = bahanTren_();
   if (!bahan.length) { try { cariTren(); } catch (e) { log_('buatDraf', 'WARN', 'Cari tren gagal: ' + e.message); } bahan = bahanTren_(); }
   var teksBahan = bahan.map(function (r) { return '- ' + r[2] + ' — ' + r[3] + (r[4] ? ' — sudut: ' + r[4] : ''); }).join('\n');
@@ -265,8 +265,8 @@ function buatDraf(n) {
   emailNotif_('Draf konsep siap dicek', n + ' konsep baru menunggu persetujuan.');
 }
 // Nama lama tetap ada supaya pemicu/antrian lama nggak error.
-function buatEvergreen() { buatDraf(pengaturan_().evergreen_per_siklus || 7); }
-function buatTren() { buatDraf(pengaturan_().tren_per_minggu || 3); }
+function buatEvergreen() { buatDraf(); }
+function buatTren() { buatDraf(3); }
 
 /** Cari tren otomatis: Google Trends Indonesia + Gemini (cari di Google), hasilnya masuk tab Riset dengan sumber "AI". */
 function cariTren() {
@@ -704,11 +704,11 @@ function antre_(jenis) {
 
 function kerjakanAntrian() {
   var pr = PropertiesService.getScriptProperties();
-  ['draf', 'evergreen', 'tren'].forEach(function (jenis) {
+  ['draf', 'drafKecil', 'evergreen', 'tren'].forEach(function (jenis) {
     var coba = pr.getProperty('ANTRIAN_' + jenis);
     if (coba === null) return;
     try {
-      if (jenis === 'draf') buatDraf(); else if (jenis === 'evergreen') buatEvergreen(); else buatTren();
+      if (jenis === 'draf') buatDraf(); else if (jenis === 'drafKecil') buatDraf(3); else if (jenis === 'evergreen') buatEvergreen(); else buatTren();
       pr.deleteProperty('ANTRIAN_' + jenis);
     } catch (e) {
       if (e.message === PESAN_KUOTA_HABIS) return;   // tunggu kuota reset, jangan dihitung percobaan gagal
@@ -720,7 +720,7 @@ function kerjakanAntrian() {
   });
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'kerjakanAntrian' && t.getTriggerSource() === ScriptApp.TriggerSource.CLOCK &&
-        pr.getProperty('ANTRIAN_draf') === null && pr.getProperty('ANTRIAN_evergreen') === null && pr.getProperty('ANTRIAN_tren') === null) ScriptApp.deleteTrigger(t);
+        pr.getProperty('ANTRIAN_draf') === null && pr.getProperty('ANTRIAN_drafKecil') === null && pr.getProperty('ANTRIAN_evergreen') === null && pr.getProperty('ANTRIAN_tren') === null) ScriptApp.deleteTrigger(t);
   });
 }
 
@@ -752,7 +752,7 @@ function cekTayang() {
   // Terbitkan dulu yang sudah jatuh tempo, baru kerjaan lain yang lama (bikin draf, render).
   terbitkanJatuhTempo_(0);
   var pr = PropertiesService.getScriptProperties();
-  if (pr.getProperty('ANTRIAN_draf') !== null || pr.getProperty('ANTRIAN_evergreen') !== null || pr.getProperty('ANTRIAN_tren') !== null) kerjakanAntrian();
+  if (pr.getProperty('ANTRIAN_draf') !== null || pr.getProperty('ANTRIAN_drafKecil') !== null || pr.getProperty('ANTRIAN_evergreen') !== null || pr.getProperty('ANTRIAN_tren') !== null) kerjakanAntrian();
   if (kontenSemua_().some(function (k) { return k.status === 'Antre visual'; })) kerjakanVisual();
   cekVideo();
   terbitkanJatuhTempo_(0);
@@ -941,20 +941,37 @@ function jalanHarian() {
   var p = pengaturan_();
   var hari = Utilities.formatDate(new Date(), TZ, 'u'); // 1 = Senin
   var namaHari = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'][+hari];
-  var selisih = Math.floor((new Date() - awalSiklus_()) / 86400000);
-  var awalSiklus = selisih >= 0 && selisih % 14 === 0;
+  var hariDraf = p.hari_draf || 'Sabtu';
   try {
     // Performa per post = angka lifetime (total sejak tayang) dari Meta, diperbarui tiap N hari.
     var tiap = Math.max(1, +p.interval_performa_hari || 3);
-    if (Math.floor(Date.now() / 86400000) % tiap === 0) tarikPerforma();
-    if (namaHari === 'Senin') tarikSoundTren();
+    if (Math.floor(Date.now() / 86400000) % tiap === 0 || namaHari === hariDraf) tarikPerforma();
     try { cariTren(); } catch (e) { log_('jalanHarian', 'WARN', 'cariTren: ' + e.message); }   // tren diperbarui tiap pagi
-    if (awalSiklus) { buatLaporan(); buatEvergreen(); }
-    if (namaHari === (p.hari_slot_tren || 'Selasa')) buatTren();
+    // Siklus mingguan: tiap Sabtu pagi draf seminggu ke depan dibikin, approval Sabtu–Minggu, tayang Senin–Minggu.
+    if (namaHari === hariDraf) {
+      try { tarikSoundTren(); } catch (e) { log_('jalanHarian', 'WARN', 'tarikSoundTren: ' + e.message); }
+      try { buatLaporan(); } catch (e) { log_('jalanHarian', 'WARN', 'buatLaporan: ' + e.message); }
+      antre_('draf');
+    }
+    if (namaHari === 'Minggu') ingatkanSlotKosong_();
   } catch (e) {
     log_('jalanHarian', 'ERROR', e.message);
     emailNotif_('Ada error di jalan harian', e.message);
   }
+}
+
+/** Minggu pagi: kabari kalau jadwal Senin–Minggu depan masih ada yang kosong. */
+function ingatkanSlotKosong_() {
+  var n = +pengaturan_().posting_per_minggu || 7, isi = {};
+  var senin = new Date(Date.now() + 86400000), minggu = new Date(Date.now() + 7 * 86400000);
+  var a = Utilities.formatDate(senin, TZ, 'yyyy-MM-dd'), b = Utilities.formatDate(minggu, TZ, 'yyyy-MM-dd');
+  kontenSemua_().forEach(function (k) {
+    if (['Siap tayang', 'Tayang'].indexOf(k.status) < 0 || !k.jadwal) return;
+    var w = waktuJadwal_(k.jadwal); if (!w) return;
+    var t = Utilities.formatDate(w, TZ, 'yyyy-MM-dd'); if (t >= a && t <= b) isi[t] = 1;
+  });
+  var kurang = n - Object.keys(isi).length;
+  if (kurang > 0) emailNotif_('Minggu depan masih kosong ' + kurang + ' slot', 'Jadwal ' + a + ' s/d ' + b + ' baru terisi ' + Object.keys(isi).length + ' dari ' + n + '. Buka dashboard buat approve konsep yang tersisa hari ini.');
 }
 
 /** Jalankan SEKALI setelah script dipasang: bikin semua pemicu waktu. */
@@ -1080,7 +1097,7 @@ function apiAksi_(aksi, id, isi) {
       return 'Status ' + k.status + ' tidak bisa dibatalkan.';
     case 'ulangTerbit':
       setKonten_(k._baris, { status: 'Siap tayang', jadwal: jadwalBerikut_(), error: '' }); pasangPemicuTayang_(); return 'Dijadwalkan ulang.';
-    case 'bikinDraf': antre_('draf'); return 'Oke, draf lagi dibikin di belakang dari tren terbaru. Lo dapet email kalau udah jadi.';
+    case 'bikinDraf': antre_('drafKecil'); return 'Oke, 3 draf tambahan lagi dibikin di belakang dari tren terbaru. Lo dapet email kalau udah jadi.';
     case 'cariTren': return cariTren() + ' tren baru masuk.';
     case 'bikinEvergreen': antre_('evergreen'); return 'Oke, draf evergreen lagi dibikin di belakang. Lo bakal dapet email kalau udah jadi, nggak usah ditungguin.';
     case 'bikinTren': antre_('tren'); return 'Oke, draf tren lagi dibikin di belakang. Lo bakal dapet email kalau udah jadi.';
