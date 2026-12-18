@@ -363,7 +363,8 @@ function soundTren_() {
     if (lihat[id] || dipakai.indexOf(id) >= 0) return;
     lihat[id] = 1;
     var dtk = Math.round(Number(String(r[4]).replace(/[^\d]/g, '')) / 1000) || 0;
-    out.push({ id: id, judul: r[2], artis: r[3], preview: r[5], jenis: r[6] === 'tren-potongan' ? 'potongan' : 'lagu', detik: dtk });
+    // Meta kadang nggak ngasih link dengar; link halaman audio IG bisa dibentuk dari ID-nya.
+    out.push({ id: id, judul: r[2], artis: r[3], preview: r[5] || (id ? 'https://www.instagram.com/reels/audio/' + id + '/' : ''), jenis: r[6] === 'tren-potongan' ? 'potongan' : 'lagu', detik: dtk });
   });
   return out;
 }

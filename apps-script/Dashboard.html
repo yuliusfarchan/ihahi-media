@@ -73,7 +73,7 @@ function quoteHtml(q){
 }
 function sound(k){
   if(!k.sound_judul) return '<div class="redup">Sound: dipilih otomatis dari lagu tren saat visual dibuat</div>';
-  return '<div class="redup">Sound: '+esc(k.sound_judul)+' — '+esc(k.sound_artis)+(k.sound_preview?' · <a style="color:inherit" target="_blank" href="'+esc(k.sound_preview)+'">dengar</a>':'')+'</div>';
+  return '<div class="redup">Sound: '+esc(k.sound_judul)+' — '+esc(k.sound_artis)+((k.sound_preview||k.sound_id)?' · <a style="color:inherit" target="_blank" href="'+esc(k.sound_preview||('https://www.instagram.com/reels/audio/'+String(k.sound_id).replace(/^'/,'')+'/'))+'">dengar</a>':'')+'</div>';
 }
 function pilihanSound(x){
   var opsi=[]; try{ opsi=JSON.parse(x.sound_opsi||'[]'); }catch(e){}
@@ -81,7 +81,7 @@ function pilihanSound(x){
   return '<div style="margin-top:10px"><div class="redup">Pilih sound (lagu tren, diurutkan sesuai isi quote):</div>'+opsi.map(function(o,i){
     var cek = String(o.id)===String(x.sound_id) || (!x.sound_id && i===0);
     return '<label style="display:block;margin:6px 0;cursor:pointer"><input type="radio" name="s-'+x.id+'" value="'+esc(o.id)+'"'+(cek?' checked':'')+' style="width:auto;margin-right:8px">'+
-      '<b>'+esc(o.judul)+'</b> — '+esc(o.artis)+(o.jenis?' <span class="redup">('+(o.jenis==='potongan'?'potongan viral':'lagu penuh, mulai dari intro')+')</span>':'')+(o.preview?' · <a style="color:inherit" target="_blank" href="'+esc(o.preview)+'">dengar</a>':'')+
+      '<b>'+esc(o.judul)+'</b> — '+esc(o.artis)+(o.jenis?' <span class="redup">('+(o.jenis==='potongan'?'potongan viral':'lagu penuh, mulai dari intro')+')</span>':'')+((o.preview||o.id)?' · <a style="color:inherit" target="_blank" href="'+esc(o.preview||('https://www.instagram.com/reels/audio/'+o.id+'/'))+'">dengar</a>':'')+
       (o.alasan?'<div class="redup" style="margin-left:26px">'+esc(o.alasan)+'</div>':'')+'</label>';
   }).join('')+'</div>';
 }
