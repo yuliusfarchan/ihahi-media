@@ -2,19 +2,21 @@
 <html>
 <head>
 <base target="_top">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --luar:#0B0B0B; --bg:#141414; --kartu:#1A1A1A; --kartu2:#222; --garis:#2B2B2B; --teks:#F3EFE7; --redup:#9A968F; --aksen:#F2B53C;
+  :root { --luar:#0B0B0B; --bg:#141414; --kartu:#1A1A1A; --kartu2:#222; --garis:#2B2B2B; --teks:#E9E5DD; --redup:#9A968F; --aksen:#F2B53C;
     --HAHAHA:#F2B53C; --HIHIHI:#F08A6C; --HUHUHU:#7FA3C7; --HEHEHE:#B7AED6; --HOHOHO:#8DB38B; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--luar); color:var(--teks); font-family:'Inter',system-ui,sans-serif; font-size:14px; }
-  .app { display:grid; grid-template-columns:230px 1fr; gap:12px; padding:12px; min-height:100vh; }
-  aside { background:var(--bg); border-radius:18px; padding:18px 12px; position:sticky; top:12px; height:calc(100vh - 24px); display:flex; flex-direction:column; }
-  .merek { display:flex; align-items:center; gap:10px; font-weight:700; font-size:15px; padding:2px 8px 22px; color:var(--aksen); }
-  .merek .logo { width:28px; height:28px; border-radius:8px; background:var(--aksen); color:#141414; display:flex; align-items:center; justify-content:center; font-family:'Space Mono',monospace; font-size:13px; }
+  body { margin:0; background:var(--luar); color:var(--teks); font-family:'Plus Jakarta Sans',system-ui,sans-serif; font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+  .app { display:grid; grid-template-columns:184px 1fr; gap:12px; padding:12px; min-height:100vh; }
+  aside { background:var(--bg); border-radius:18px; padding:14px 8px; position:sticky; top:12px; height:calc(100vh - 24px); display:flex; flex-direction:column; }
+  .merek { display:flex; align-items:center; gap:10px; font-weight:700; font-size:15px; padding:2px 6px 16px; color:var(--aksen); }
+  .lipat { margin-left:auto; background:none; border:none; color:var(--redup); cursor:pointer; padding:4px; border-radius:6px; display:flex; }
+  .lipat:hover { color:var(--teks); background:var(--kartu); }
+  .merek .logo { flex:none; width:26px; height:26px; border-radius:8px; background:var(--aksen); color:#141414; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; }
   .grup { font-size:11px; letter-spacing:.08em; color:var(--redup); padding:6px 10px 8px; }
   nav { display:flex; flex-direction:column; gap:2px; }
-  nav button { display:flex; align-items:center; gap:12px; background:none; border:none; color:var(--teks); opacity:.82; padding:10px 10px; border-radius:10px; cursor:pointer; font:inherit; font-size:14px; text-align:left; }
+  nav button { display:flex; align-items:center; gap:10px; background:none; border:none; color:var(--teks); opacity:.82; padding:8px 8px; border-radius:9px; cursor:pointer; font:inherit; font-size:13px; text-align:left; }
   nav button:hover { background:var(--kartu); opacity:1; }
   nav button.aktif { color:var(--aksen); opacity:1; font-weight:600; background:var(--kartu); }
   main { background:var(--bg); border-radius:18px; padding:22px 26px 90px; min-width:0; }
@@ -23,10 +25,10 @@
   .kartu { background:var(--kartu); border:1px solid var(--garis); border-radius:16px; padding:18px; margin-bottom:14px; }
   .meta { color:var(--redup); font-size:12px; margin-bottom:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   .chip { padding:4px 10px; border-radius:8px; color:#141414; font-weight:600; font-size:11px; }
-  .quote { white-space:pre-wrap; font-family:'Space Mono',monospace; font-size:15px; line-height:1.55; margin:8px 0 10px; }
-  .quote .punch { font-weight:700; }
+  .quote { white-space:pre-wrap; font-size:16px; line-height:1.65; margin:8px 0 10px; }
+  .quote .punch { font-weight:600; }
   textarea, input, select { width:100%; background:var(--luar); color:var(--teks); border:1px solid var(--garis); border-radius:10px; padding:10px 12px; font:inherit; }
-  textarea { min-height:80px; font-family:'Space Mono',monospace; font-size:13px; }
+  textarea { min-height:80px; }
   .tombol { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
   .tombol button { padding:8px 14px; border-radius:10px; border:1px solid var(--garis); background:none; color:var(--teks); cursor:pointer; font:inherit; }
   .tombol button:hover { background:var(--kartu2); }
@@ -56,6 +58,7 @@
   .proses .q { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ikon { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle; flex:none; }
   [data-tip] { position:relative; }
+  .app:not(.mini) nav [data-tip]:hover::after { display:none; }
   [data-tip]:hover::after { content:attr(data-tip); position:absolute; top:calc(100% + 6px); left:50%; transform:translateX(-50%); background:var(--teks); color:#141414; font-size:11px; font-weight:400; padding:3px 8px; border-radius:6px; white-space:nowrap; z-index:5; pointer-events:none; }
   .ib { width:40px; height:40px; display:inline-flex !important; align-items:center; justify-content:center; padding:0 !important; border-radius:12px !important; }
   .ib.utama { width:auto; padding:0 16px !important; gap:8px; }
@@ -63,6 +66,12 @@
   .muter .ikon { animation:putar 1s linear infinite; }
   @keyframes putar { to { transform:rotate(360deg); } }
   .aksi-bawah { margin-top:auto; display:flex; flex-direction:column; gap:2px; border-top:1px solid var(--garis); padding-top:10px; }
+  .app.mini { grid-template-columns:56px 1fr; }
+  .app.mini .merek { flex-direction:column; gap:12px; padding:2px 0 14px; }
+  .app.mini .merek span, .app.mini .grup, .app.mini nav button span { display:none; }
+  .app.mini .lipat { margin:0; }
+  .app.mini nav button { justify-content:center; padding:9px 0; }
+  .app.mini nav button[data-tip]:hover::after { top:50%; left:calc(100% + 8px); transform:translateY(-50%); }
   @media (max-width:760px){
     .app { grid-template-columns:60px 1fr; padding:6px; gap:6px; }
     aside { padding:12px 6px; } .merek span, .grup, nav button span { display:none; } .merek { padding:2px 4px 16px; }
@@ -72,9 +81,9 @@
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app" id="app">
 <aside>
-  <div class="merek"><div class="logo">y</div><span>y.u.s. krja</span></div>
+  <div class="merek"><div class="logo">y</div><span>y.u.s.</span><button class="lipat" title="Sembunyikan / tampilkan menu" onclick="lipat()"><svg class="ikon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></button></div>
   <div class="grup">MENU</div>
   <nav id="nav"></nav>
   <nav class="aksi-bawah" id="aksiBawah"></nav>
@@ -87,6 +96,8 @@
 var DATA = null, HAL = 'antrian';
 var HALAMAN = [['antrian','Antrian'],['jadwal','Jadwal'],['tren','Bahan tren'],['pedoman','Pedoman'],['pengaturan','Pengaturan'],['log','Log']];
 var TAHAP = null;
+function lipat(){ var a=document.getElementById('app'); a.classList.toggle('mini'); try{ localStorage.setItem('menuMini', a.classList.contains('mini')?'1':''); }catch(e){} }
+document.addEventListener('DOMContentLoaded', function(){ try{ if(localStorage.getItem('menuMini')) document.getElementById('app').classList.add('mini'); }catch(e){} });
 // Ikon garis (gaya Lucide). Label muncul pas kursor diarahkan (data-tip).
 var IKON = {
   antrian:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
@@ -138,11 +149,11 @@ function aksi(a,id,isi,tombol){
 }
 function nav(){
   document.getElementById('nav').innerHTML = HALAMAN.map(function(h){
-    return '<button class="'+(HAL===h[0]?'aktif':'')+'" onclick="HAL=\''+h[0]+'\';gambar()">'+I(h[0])+'<span>'+h[1]+'</span></button>'; }).join('');
+    return '<button class="'+(HAL===h[0]?'aktif':'')+'" data-tip="'+h[1]+'" onclick="HAL=\''+h[0]+'\';gambar()">'+I(h[0])+'<span>'+h[1]+'</span></button>'; }).join('');
   document.getElementById('aksiBawah').innerHTML =
-    '<button onclick="aksi(\'bikinEvergreen\',\'\',\'\',this)">'+I('daun')+'<span>Draf evergreen</span></button>'+
-    '<button onclick="aksi(\'bikinTren\',\'\',\'\',this)">'+I('api')+'<span>Draf tren</span></button>'+
-    '<button onclick="aksi(\'tes\',\'\',\'\',this)">'+I('sinyal')+'<span>Tes koneksi</span></button>';
+    '<button onclick="aksi(\'bikinEvergreen\',\'\',\'\',this)" data-tip="Draf evergreen">'+I('daun')+'<span>Draf evergreen</span></button>'+
+    '<button onclick="aksi(\'bikinTren\',\'\',\'\',this)" data-tip="Draf tren">'+I('api')+'<span>Draf tren</span></button>'+
+    '<button onclick="aksi(\'tes\',\'\',\'\',this)" data-tip="Tes koneksi">'+I('sinyal')+'<span>Tes koneksi</span></button>';
 }
 function chip(e){ return '<span class="chip" style="background:var(--'+e+')">'+e+'</span>'; }
 function quoteHtml(q){
