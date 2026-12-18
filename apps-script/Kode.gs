@@ -152,7 +152,9 @@ function gemini_(prompt, jsonSchema, sekali) {
   }
   // Model yang kuota hariannya sudah habis dilewati sampai kuota reset (tengah malam waktu Pasifik = 15.00 WIB),
   // supaya percobaan ulang nggak ngabisin jatah dan nggak nunggu sia-sia.
-  var models = [model].concat(p.model_cadangan ? [p.model_cadangan] : []).filter(function (m) { return !kuotaHabis_(m); });
+  // model_cadangan boleh lebih dari satu, dipisah koma (dicoba berurutan).
+  var cadangan = String(p.model_cadangan || '').split(',').map(function (x) { return x.trim(); }).filter(String);
+  var models = [model].concat(cadangan).filter(function (m) { return !kuotaHabis_(m); });
   if (!models.length) throw new Error(PESAN_KUOTA_HABIS);
   var res, tunggu = sekali ? [0, 4000] : [0, 5000, 15000, 30000];
   for (var t = 0; t < tunggu.length; t++) {
@@ -170,6 +172,13 @@ function gemini_(prompt, jsonSchema, sekali) {
       models = models.filter(function (x) { return x !== m; });
       t--; tunggu[t + 1] = 0;   // langsung coba model berikutnya tanpa menunggu
       continue;
+    }
+    if (kode === 404 || kode === 400 && /not found|not supported/i.test(res.getContentText())) {
+      // Nama model salah / nggak tersedia: catat, lalu coba model berikutnya.
+      log_('gemini_', 'WARN', 'Model ' + m + ' nggak dikenali Gemini (' + kode + '), dilewati.');
+      models = models.filter(function (x) { return x !== m; });
+      if (!models.length) break;
+      t--; tunggu[t + 1] = 0; continue;
     }
     if (kode !== 503 && kode !== 429 && kode !== 500) break; // selain sibuk/limit, jangan diulang
   }
