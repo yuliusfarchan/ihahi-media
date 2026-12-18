@@ -93,6 +93,11 @@
   .daftar > .kartu:not(.grid2) > .tombol:last-child { margin-top:auto; padding-top:12px; }
   .daftar .grid2 { display:grid; grid-template-columns:200px 1fr; }
   .daftar .grid2 video.prev, .daftar .grid2 img.prev { max-height:250px; object-fit:contain; background:#000; }
+  .insight { display:flex; gap:8px; align-items:flex-start; background:rgba(242,181,60,.07); color:#E9D3A3; border-radius:10px; padding:8px 10px; font-size:12px; margin-bottom:6px; }
+  .insight .ikon { color:var(--aksen); margin-top:1px; width:14px; height:14px; }
+  .tren .topik { font-weight:600; font-size:13px; margin-bottom:4px; }
+  .tren .sudut { color:var(--redup); font-size:12px; margin-top:6px; }
+  .tren .kaki { display:flex; justify-content:space-between; color:var(--redup); font-size:11px; margin-top:auto; padding-top:10px; }
   @media (max-width:760px){
     .app { grid-template-columns:60px 1fr; padding:6px; gap:6px; }
     aside { padding:12px 6px; } .merek span, .grup, nav button span { display:none; } .merek { padding:2px 4px 16px; }
@@ -115,12 +120,13 @@
 
 <script>
 var DATA = null, HAL = 'antrian';
-var HALAMAN = [['antrian','Antrian'],['jadwal','Jadwal'],['performa','Performa'],['tren','Bahan tren'],['pedoman','Pedoman'],['pengaturan','Pengaturan'],['log','Log']];
+var HALAMAN = [['antrian','Kerjaan'],['jadwal','Status'],['performa','Performa'],['tren','Tren'],['pedoman','Pedoman'],['pengaturan','Pengaturan'],['log','Log']];
 var TAHAP = null;
 function lipat(){ var a=document.getElementById('app'); a.classList.toggle('mini'); try{ localStorage.setItem('menuMini', a.classList.contains('mini')?'1':''); }catch(e){} }
 document.addEventListener('DOMContentLoaded', function(){ try{ if(localStorage.getItem('menuMini')) document.getElementById('app').classList.add('mini'); }catch(e){} });
 // Ikon garis (gaya Lucide). Label muncul pas kursor diarahkan (data-tip).
 var IKON = {
+  ide:'<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/>',
   performa:'<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>',
   antrian:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
   jadwal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
@@ -173,8 +179,7 @@ function nav(){
   document.getElementById('nav').innerHTML = HALAMAN.map(function(h){
     return '<button class="'+(HAL===h[0]?'aktif':'')+'" data-tip="'+h[1]+'" onclick="HAL=\''+h[0]+'\';gambar()">'+I(h[0])+'<span>'+h[1]+'</span></button>'; }).join('');
   document.getElementById('aksiBawah').innerHTML =
-    '<button onclick="aksi(\'bikinEvergreen\',\'\',\'\',this)" data-tip="Draf evergreen">'+I('daun')+'<span>Draf evergreen</span></button>'+
-    '<button onclick="aksi(\'bikinTren\',\'\',\'\',this)" data-tip="Draf tren">'+I('api')+'<span>Draf tren</span></button>'+
+    '<button onclick="aksi(\'bikinDraf\',\'\',\'\',this)" data-tip="Bikin draf">'+I('konsep')+'<span>Bikin draf</span></button>'+
     '<button onclick="aksi(\'tes\',\'\',\'\',this)" data-tip="Tes koneksi">'+I('sinyal')+'<span>Tes koneksi</span></button>';
 }
 function chip(e){ return '<span class="chip" style="background:var(--'+e+')">'+e+'</span>'; }
@@ -239,6 +244,9 @@ function barisPanjang(q){
   var lebih=String(q||'').split('\n').map(function(l){return l.trim();}).filter(function(l){return l.length>maks;});
   return lebih.length?'<div class="redup" style="color:#F08A6C">'+lebih.length+' baris lebih dari '+maks+' huruf, bakal turun ke baris bawah.</div>':'';
 }
+function insight(x){
+  return x.insight&&x.insight!=='undefined' ? '<div class="insight">'+I('ide')+'<span>'+esc(x.insight)+'</span></div>' : '';
+}
 function meta(x){
   return '<div class="meta">'+chip(x.ekspresi)+'<span>'+esc(x.pilar)+'</span>'+(x.status==='Revisi'?'<span style="color:#F08A6C">· revisi: '+esc(x.komentar_revisi)+'</span>':'')+'</div>'+
     (x.error?'<div class="redup" style="color:#F08A6C">'+esc(x.error)+'</div>':'');
@@ -248,7 +256,7 @@ function kotakRevisi(x, aksiNama){
     '<div class="tombol">'+ib('kirim','Kirim revisi','revisi(\''+aksiNama+'\',\''+x.id+'\',this)')+'</div></div>';
 }
 function kartuKonsep(x){
-  return '<div class="kartu">'+meta(x)+quoteHtml(x.quote)+barisPanjang(x.quote)+'<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+
+  return '<div class="kartu">'+meta(x)+insight(x)+quoteHtml(x.quote)+barisPanjang(x.quote)+'<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+
     '<div class="tutup" id="ed-'+x.id+'"><textarea id="q-'+x.id+'">'+esc(x.quote)+'</textarea><input id="c-'+x.id+'" value="'+esc(x.caption)+'" style="margin-top:6px"><input id="t-'+x.id+'" value="'+esc(x.tagar)+'" style="margin-top:6px">'+
     '<div class="tombol">'+ib('gambar','Simpan & bikin gambar','simpanTeks(\''+x.id+'\',this,true)','utama','Simpan')+ib('simpan','Simpan aja','simpanTeks(\''+x.id+'\',this,false)')+'</div></div>'+
     kotakRevisi(x,'revisiKonsep')+
@@ -301,11 +309,15 @@ function hJadwal(){
 
 // ---------- BAHAN TREN ----------
 function hTren(){
-  return '<div class="kartu">'+
-    '<input id="r-s" placeholder="Sumber (misal: TikTok)"><textarea id="r-i" placeholder="Link atau isi tren"></textarea><input id="r-c" placeholder="Catatan (opsional)">'+
-    '<div class="tombol"><button class="utama" onclick="tambahRiset(this)">Tambah</button></div></div>'+
-    '<div class="kartu"><table><tr><th>Tanggal</th><th>Sumber</th><th>Isi</th><th>Status</th></tr>'+
-    DATA.riset.slice().reverse().map(function(r){ return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'<div class="redup">'+esc(r[3])+'</div></td><td>'+esc(r[5]||'belum dipakai')+'</td></tr>'; }).join('')+'</table></div>';
+  var rs = DATA.riset.slice().reverse();
+  var h = '<h3>Diperbarui AI tiap pagi. Draf baru selalu berangkat dari sini.</h3>'+
+    '<div class="tombol" style="margin:-6px 0 16px">'+ib('ulang','Cari tren sekarang','aksi(\'cariTren\',\'\',\'\',this)','utama','Cari tren')+ib('konsep','Tambah sendiri','buka(\'tren-baru\')')+'</div>'+
+    '<div class="tutup kartu" id="tren-baru"><input id="r-i" placeholder="Topik / link (misal: banyak yang putus jelang tahun baru)"><input id="r-c" placeholder="Apa yang orang omongin (opsional)" style="margin-top:6px"><input id="r-s" type="hidden" value="Manual">'+
+    '<div class="tombol">'+ib('cek','Simpan','tambahRiset(this)','utama','Simpan')+'</div></div>';
+  if(!rs.length) return h+'<div class="kartu kosong">Belum ada tren. Klik Cari tren.</div>';
+  return h+'<div class="daftar">'+rs.map(function(r){
+    return '<div class="kartu tren"><div class="topik">'+esc(r[2])+'</div><div>'+esc(r[3])+'</div>'+(r[4]?'<div class="sudut">'+esc(r[4])+'</div>':'')+
+      '<div class="kaki"><span>'+esc(r[1])+' · '+esc(String(r[0]).slice(0,10))+'</span><span>'+(r[5]?'sudah dipakai':'belum dipakai')+'</span></div></div>'; }).join('')+'</div>';
 }
 function tambahRiset(b){ b.disabled=true;
   google.script.run.withSuccessHandler(function(m){ toast(m); muat(); }).withFailureHandler(gagal)

@@ -14,7 +14,7 @@
 
 var KOLOM = ['id', 'siklus', 'tipe', 'pilar', 'ekspresi', 'bentuk', 'quote', 'caption', 'tagar',
   'sound_id', 'sound_judul', 'sound_artis', 'sound_preview', 'png_url', 'mp4_url', 'jadwal',
-  'status', 'komentar_revisi', 'creation_id', 'ig_media_id', 'permalink', 'error', 'diperbarui', 'sound_opsi'];
+  'status', 'komentar_revisi', 'creation_id', 'ig_media_id', 'permalink', 'error', 'diperbarui', 'sound_opsi', 'insight'];
 var EKSPRESI = ['HAHAHA', 'HIHIHI', 'HUHUHU', 'HEHEHE', 'HOHOHO'];
 var PILAR = ['Anak', 'Kakak/Adik', 'Pasangan', 'Mahasiswa & First Jobber', 'Diri Sendiri'];
 var BENTUK = ['dialog', 'tindakan', 'benda', 'chat', 'ucapan_vs_pikiran'];
@@ -138,7 +138,7 @@ function tandaiKuotaHabis_(model) {
   log_('gemini_', 'WARN', 'Kuota harian ' + model + ' habis, dilewati sampai ' + Utilities.formatDate(reset, TZ, 'yyyy-MM-dd HH:mm') + ' WIB');
 }
 
-function gemini_(prompt, jsonSchema, sekali) {
+function gemini_(prompt, jsonSchema, sekali, tools) {
   var p = pengaturan_();
   var model = p.model_gemini || 'gemini-4-hydrogen';
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
@@ -146,6 +146,7 @@ function gemini_(prompt, jsonSchema, sekali) {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: { temperature: 1.0 }
   };
+  if (tools) body.tools = tools;
   if (jsonSchema) {
     body.generationConfig.responseMimeType = 'application/json';
     body.generationConfig.responseSchema = jsonSchema;
@@ -200,9 +201,11 @@ var SKEMA_KONTEN = {
       quote: { type: 'STRING', description: 'Baris setup dipisah \\n, lalu satu baris kosong, lalu punch.' },
       caption: { type: 'STRING' },
       tagar: { type: 'STRING', description: 'Satu tagar, contoh #HidupKadangHEHEHE' },
-      mood_sound: { type: 'STRING', description: '2-4 kata kunci suasana lagu, bahasa Inggris' }
+      mood_sound: { type: 'STRING', description: '2-4 kata kunci suasana lagu, bahasa Inggris' },
+      insight: { type: 'STRING', description: 'Kenapa konsep ini dibikin, satu kalimat pendek. Contoh: "Orang lagi banyak ngomongin putus pas akhir tahun."' },
+      topik: { type: 'STRING', description: 'Topik dari daftar BAHAN TREN yang dipakai, ditulis persis sama. Kosongkan kalau tidak pakai bahan tren.' }
     },
-    required: ['pilar', 'ekspresi', 'bentuk', 'quote', 'caption', 'tagar', 'mood_sound']
+    required: ['pilar', 'ekspresi', 'bentuk', 'quote', 'caption', 'tagar', 'mood_sound', 'insight', 'topik']
   }
 };
 
@@ -218,12 +221,15 @@ function promptKonten_(jumlah, tipe, bahanTren) {
     'PEDOMAN GAYA (versi ' + ped.versi + ', wajib diikuti):',
     ped.teks,
     '',
-    'TUGAS: tulis ' + jumlah + ' konten tipe ' + tipe + '.',
+    'TUGAS: tulis ' + jumlah + ' konten.',
+    'Tiap konten HARUS berangkat dari hal yang lagi banyak dibahas orang (lihat BAHAN TREN di bawah kalau ada), lalu dibawa ke momen sehari-hari yang relatable di salah satu pilar.',
+    'Jangan bikin konten yang cuma ngerti kalau orang ngikutin beritanya: trennya jadi pemicu rasa, bukan bahan lelucon tentang beritanya.',
+    'Isi "insight" dengan alasan singkat kenapa konsep ini relevan sekarang (apa yang lagi dirasain/diomongin orang).',
     'Porsi bentuk dialog sekitar ' + Math.round(Number(String(p.rasio_dialog).replace(',', '.')) * 100) + '%, sisanya bentuk lain.',
     'Sebar pilar dan ekspresi serata mungkin. Quote maksimal 4 baris setup + 1 punch. Tiap baris (termasuk nama pembicara dan tanda kutip) maksimal ' + hurufPerBaris_(ukuranHuruf_()) + ' huruf supaya muat satu baris di gambar.',
     'Caption 1-2 kalimat santai yang melengkapi, bukan mengulang quote. Tagar persis satu.',
     'Kalau temanya menyentuh depresi atau keinginan menyakiti diri, ikuti aturan tema_depresi di pedoman.',
-    bahanTren ? '\nBAHAN TREN MINGGU INI (pakai sebagai pemicu ide, jangan menjiplak):\n' + bahanTren : '',
+    bahanTren ? '\nBAHAN TREN (topik — apa yang dibahas orang — sudut ide). Pakai sebagai pemicu ide, jangan menjiplak:\n' + bahanTren : '',
     contohKinerja ? '\nKONTEN YANG PALING PERFORM SEJAUH INI:\n' + contohKinerja : '',
     lalu ? '\nJANGAN mengulang ide konten yang sudah ada ini:\n' + lalu : ''
   ].join('\n');
@@ -231,45 +237,87 @@ function promptKonten_(jumlah, tipe, bahanTren) {
 
 // ====================== PEMBUATAN KONTEN ======================
 
-/** Gate 1 (evergreen): bikin draf evergreen satu siklus. */
-function buatEvergreen() {
+/** Bahan tren yang masih segar (10 hari terakhir), yang belum dipakai didahulukan. */
+function bahanTren_() {
+  var batas = Utilities.formatDate(new Date(Date.now() - 10 * 86400000), TZ, 'yyyy-MM-dd');
+  var v = sheet_('Riset').getDataRange().getDisplayValues().slice(1)
+    .filter(function (r) { return r[0] && r[2] && String(r[0]).slice(0, 10) >= batas; });
+  return v.filter(function (r) { return !r[5]; }).concat(v.filter(function (r) { return r[5]; })).slice(0, 15);
+}
+
+/** Bikin n draf konsep. Semua konsep berangkat dari tren/obrolan terkini (tab Riset, diisi AI + manual). */
+function buatDraf(n) {
   var p = pengaturan_();
-  var n = Number(p.evergreen_per_siklus || 7), jadi = 0;
+  n = Number(n || p.draf_per_kali || 5);
+  var bahan = bahanTren_();
+  if (!bahan.length) { try { cariTren(); } catch (e) { log_('buatDraf', 'WARN', 'Cari tren gagal: ' + e.message); } bahan = bahanTren_(); }
+  var teksBahan = bahan.map(function (r) { return '- ' + r[2] + ' — ' + r[3] + (r[4] ? ' — sudut: ' + r[4] : ''); }).join('\n');
+  var jadi = 0, dipakai = {};
   while (jadi < n) {                       // per 3 konsep supaya permintaan kecil dan hasil parsial tetap tersimpan
     var ambil = Math.min(3, n - jadi);
-    var hasil = gemini_(promptKonten_(ambil, 'evergreen'), SKEMA_KONTEN);
-    simpanDraf_(hasil, 'evergreen');
+    var hasil = gemini_(promptKonten_(ambil, 'konsep', teksBahan), SKEMA_KONTEN);
+    simpanDraf_(hasil);
+    hasil.forEach(function (h) { if (h.topik) dipakai[String(h.topik).trim().toLowerCase()] = 1; });
     jadi += hasil.length;
   }
-  emailNotif_('Draf evergreen siap dicek', n + ' konsep evergreen baru menunggu persetujuan (Gate 1).');
-}
-
-/** Gate 3 (tren): bikin draf tren mingguan dari tab Riset. */
-function buatTren() {
-  var p = pengaturan_();
-  var n = Number(p.tren_per_minggu || 3);
-  var riset = sheet_('Riset').getDataRange().getDisplayValues().slice(1).filter(function (r) {
-    return r[0] && !r[5];
-  });
-  if (!riset.length) {
-    emailNotif_('Bahan tren kosong', 'Tab Riset belum ada bahan baru minggu ini. Tambahkan link atau catatan tren lewat dashboard, lalu tekan "Bikin draf tren".');
-    return;
-  }
-  var bahan = riset.map(function (r) { return '- [' + r[1] + '] ' + r[2] + (r[3] ? ' — ' + r[3] : ''); }).join('\n');
-  var hasil = gemini_(promptKonten_(n, 'tren', bahan), SKEMA_KONTEN);
-  simpanDraf_(hasil, 'tren');
   var sh = sheet_('Riset'), v = sh.getDataRange().getValues();
-  for (var i = 1; i < v.length; i++) if (v[i][0] && !v[i][5]) sh.getRange(i + 1, 6).setValue('dipakai ' + sekarang_());
-  emailNotif_('Draf tren siap dicek', n + ' konsep tren baru menunggu persetujuan.');
+  for (var i = 1; i < v.length; i++) if (!v[i][5] && dipakai[String(v[i][2]).trim().toLowerCase()]) sh.getRange(i + 1, 6).setValue('dipakai ' + sekarang_());
+  emailNotif_('Draf konsep siap dicek', n + ' konsep baru menunggu persetujuan.');
+}
+// Nama lama tetap ada supaya pemicu/antrian lama nggak error.
+function buatEvergreen() { buatDraf(pengaturan_().evergreen_per_siklus || 7); }
+function buatTren() { buatDraf(pengaturan_().tren_per_minggu || 3); }
+
+/** Cari tren otomatis: Google Trends Indonesia + Gemini (cari di Google), hasilnya masuk tab Riset dengan sumber "AI". */
+function cariTren() {
+  var trends = [];
+  try {
+    var xml = UrlFetchApp.fetch('https://trends.google.com/trending/rss?geo=ID', { muteHttpExceptions: true }).getContentText();
+    var items = XmlService.parse(xml).getRootElement().getChild('channel').getChildren('item');
+    trends = items.slice(0, 25).map(function (it) { return it.getChildText('title'); });
+  } catch (e) { log_('cariTren', 'WARN', 'Google Trends nggak kebaca: ' + e.message); }
+  var prompt = [
+    'Kamu periset tren untuk akun Instagram quote Gen Z Indonesia tentang hidup sehari-hari',
+    '(pilar: ' + PILAR.join(', ') + ').',
+    'Cari apa yang LAGI BANYAK DIBAHAS orang Indonesia, terutama Gen Z, dalam 7 hari terakhir: obrolan di X/TikTok/Instagram, momen musiman, berita yang bikin orang curhat.',
+    trends.length ? 'Pencarian Google Trends Indonesia hari ini: ' + trends.join(', ') + '.' : '',
+    'Pilih 6 topik yang bisa jadi bahan quote relatable soal hubungan, keluarga, kerja/kuliah, uang, atau diri sendiri.',
+    'Hindari: politik praktis, SARA, bencana atau korban, gosip yang nyerang orang tertentu, hal yang cuma dimengerti fans.',
+    'Balas HANYA JSON array tanpa teks lain: [{"topik":"...","insight":"apa yang orang rasain/omongin, 1 kalimat","sudut":"ide sudut pandang relatable, 1 kalimat","sumber":"dari mana tahu, singkat"}]'
+  ].filter(String).join('\n');
+  var teks, pakaiSearch = true;
+  try { teks = gemini_(prompt, null, true, [{ google_search: {} }]); }
+  catch (e) {
+    if (e.message === PESAN_KUOTA_HABIS) throw e;
+    log_('cariTren', 'WARN', 'Cari pakai Google Search gagal, pakai Google Trends aja: ' + e.message.slice(0, 200));
+    pakaiSearch = false;
+    teks = gemini_(prompt, null, true);
+  }
+  var m = String(teks).match(/\[[\s\S]*\]/);
+  if (!m) throw new Error('Hasil cari tren nggak kebaca: ' + String(teks).slice(0, 200));
+  var hasil = JSON.parse(m[0]);
+  var sh = sheet_('Riset');
+  var ada = {}; sh.getDataRange().getDisplayValues().slice(1).slice(-60).forEach(function (r) { ada[String(r[2]).trim().toLowerCase()] = 1; });
+  var baru = 0;
+  hasil.forEach(function (h) {
+    var t = String(h.topik || '').trim();
+    if (!t || ada[t.toLowerCase()]) return;
+    sh.appendRow([sekarang_(), 'AI' + (pakaiSearch ? ' · Google' : ' · Trends'), t, h.insight || '', (h.sudut || '') + (h.sumber ? ' (' + h.sumber + ')' : ''), '']);
+    baru++;
+  });
+  log_('cariTren', 'INFO', baru + ' tren baru' + (pakaiSearch ? ' (pakai Google Search)' : ' (tanpa Google Search)'));
+  return baru;
 }
 
-function simpanDraf_(hasil, tipe) {
+function simpanDraf_(hasil) {
   var siklus = siklusSekarang_();
   hasil.forEach(function (h) {
+    var tipe = h.topik ? 'tren' : 'evergreen';   // cuma buat laporan, nggak dibedain di dashboard
     var o = {
       id: idBaru_(tipe === 'tren' ? 'T' : 'E'), siklus: siklus, tipe: tipe,
       pilar: h.pilar, ekspresi: h.ekspresi, bentuk: h.bentuk,
-      quote: h.quote, caption: h.caption, tagar: String(h.tagar || '').trim(), status: 'Draft'
+      quote: h.quote, caption: h.caption, tagar: String(h.tagar || '').trim(), status: 'Draft',
+      insight: h.insight || ''
     };
     // Sound dipilih saat visual dibuat (opsiSound_), berdasarkan isi quote.
     o.diperbarui = sekarang_();
@@ -280,12 +328,12 @@ function simpanDraf_(hasil, tipe) {
 /** Revisi satu konsep sesuai komentar (dipanggil dari dashboard). */
 function revisiKonsep_(id, komentar) {
   var k = kontenById_(id);
-  var prompt = promptKonten_(1, k.tipe) + '\n\nREVISI konten ini:\n' + k.quote +
+  var prompt = promptKonten_(1, 'konsep') + (k.insight ? '\nInsight awal: ' + k.insight : '') + '\n\nREVISI konten ini:\n' + k.quote +
     '\nCaption: ' + k.caption + '\nPilar: ' + k.pilar + ', ekspresi: ' + k.ekspresi +
     '\n\nKomentar dari pemilik akun: ' + komentar + '\nPertahankan pilar dan ekspresi kecuali komentar meminta lain.';
   var h = gemini_(prompt, SKEMA_KONTEN)[0];
   var ubah = { pilar: h.pilar, ekspresi: h.ekspresi, bentuk: h.bentuk, quote: h.quote, caption: h.caption,
-    tagar: h.tagar, status: 'Draft', komentar_revisi: komentar, png_url: '', mp4_url: '',
+    tagar: h.tagar, status: 'Draft', komentar_revisi: komentar, insight: h.insight || k.insight, png_url: '', mp4_url: '',
     sound_id: '', sound_judul: '', sound_artis: '', sound_preview: '', sound_opsi: '' };
   setKonten_(k._baris, ubah);
 }
@@ -656,11 +704,11 @@ function antre_(jenis) {
 
 function kerjakanAntrian() {
   var pr = PropertiesService.getScriptProperties();
-  ['evergreen', 'tren'].forEach(function (jenis) {
+  ['draf', 'evergreen', 'tren'].forEach(function (jenis) {
     var coba = pr.getProperty('ANTRIAN_' + jenis);
     if (coba === null) return;
     try {
-      if (jenis === 'evergreen') buatEvergreen(); else buatTren();
+      if (jenis === 'draf') buatDraf(); else if (jenis === 'evergreen') buatEvergreen(); else buatTren();
       pr.deleteProperty('ANTRIAN_' + jenis);
     } catch (e) {
       if (e.message === PESAN_KUOTA_HABIS) return;   // tunggu kuota reset, jangan dihitung percobaan gagal
@@ -672,7 +720,7 @@ function kerjakanAntrian() {
   });
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'kerjakanAntrian' && t.getTriggerSource() === ScriptApp.TriggerSource.CLOCK &&
-        !pr.getProperty('ANTRIAN_evergreen') && !pr.getProperty('ANTRIAN_tren')) ScriptApp.deleteTrigger(t);
+        pr.getProperty('ANTRIAN_draf') === null && pr.getProperty('ANTRIAN_evergreen') === null && pr.getProperty('ANTRIAN_tren') === null) ScriptApp.deleteTrigger(t);
   });
 }
 
@@ -704,7 +752,7 @@ function cekTayang() {
   // Terbitkan dulu yang sudah jatuh tempo, baru kerjaan lain yang lama (bikin draf, render).
   terbitkanJatuhTempo_(0);
   var pr = PropertiesService.getScriptProperties();
-  if (pr.getProperty('ANTRIAN_evergreen') !== null || pr.getProperty('ANTRIAN_tren') !== null) kerjakanAntrian();
+  if (pr.getProperty('ANTRIAN_draf') !== null || pr.getProperty('ANTRIAN_evergreen') !== null || pr.getProperty('ANTRIAN_tren') !== null) kerjakanAntrian();
   if (kontenSemua_().some(function (k) { return k.status === 'Antre visual'; })) kerjakanVisual();
   cekVideo();
   terbitkanJatuhTempo_(0);
@@ -900,6 +948,7 @@ function jalanHarian() {
     var tiap = Math.max(1, +p.interval_performa_hari || 3);
     if (Math.floor(Date.now() / 86400000) % tiap === 0) tarikPerforma();
     if (namaHari === 'Senin') tarikSoundTren();
+    try { cariTren(); } catch (e) { log_('jalanHarian', 'WARN', 'cariTren: ' + e.message); }   // tren diperbarui tiap pagi
     if (awalSiklus) { buatLaporan(); buatEvergreen(); }
     if (namaHari === (p.hari_slot_tren || 'Selasa')) buatTren();
   } catch (e) {
@@ -949,7 +998,7 @@ function apiData() {
   });
   var ped = sheet_('Pedoman').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0]; });
   var set = sheet_('Pengaturan').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0]; });
-  var riset = sheet_('Riset').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0]; }).slice(-20);
+  var riset = sheet_('Riset').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0]; }).slice(-40);
   var log = sheet_('Log').getDataRange().getDisplayValues().slice(1).slice(-30).reverse();
   var saran = ''; try { saran = jadwalBerikut_(); } catch (e) {}
   var perf = sheet_('Performa').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[1]; });
@@ -1031,6 +1080,8 @@ function apiAksi_(aksi, id, isi) {
       return 'Status ' + k.status + ' tidak bisa dibatalkan.';
     case 'ulangTerbit':
       setKonten_(k._baris, { status: 'Siap tayang', jadwal: jadwalBerikut_(), error: '' }); pasangPemicuTayang_(); return 'Dijadwalkan ulang.';
+    case 'bikinDraf': antre_('draf'); return 'Oke, draf lagi dibikin di belakang dari tren terbaru. Lo dapet email kalau udah jadi.';
+    case 'cariTren': return cariTren() + ' tren baru masuk.';
     case 'bikinEvergreen': antre_('evergreen'); return 'Oke, draf evergreen lagi dibikin di belakang. Lo bakal dapet email kalau udah jadi, nggak usah ditungguin.';
     case 'bikinTren': antre_('tren'); return 'Oke, draf tren lagi dibikin di belakang. Lo bakal dapet email kalau udah jadi.';
     case 'laporan': return 'Laporan: ' + buatLaporan();
