@@ -79,7 +79,7 @@
   .ubin .lbl { color:var(--redup); font-size:12px; }
   .ubin .n { font-size:15px; font-weight:600; margin-top:7px; }
   .judul-k { font-weight:600; font-size:12px; margin-bottom:7px; display:flex; justify-content:space-between; align-items:center; }
-  .grafik svg { width:100%; height:131px; display:block; }
+  .grafik svg { width:100%; height:auto; max-height:212px; display:block; }
   .grafik .tt { font-size:12px; }
   td.ang, th.ang { text-align:right; font-variant-numeric:tabular-nums; }
   .daftar { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; align-items:stretch; }
@@ -177,7 +177,7 @@ table{ font-size:14px; } th{ font-size:12px; }
 .tahap button.aktif{ background:#2A2417; box-shadow:inset 0 -2px 0 var(--aksen); }
 .ubin{ gap:19px; margin-bottom:19px; grid-template-columns:repeat(auto-fit,minmax(131px,1fr)); }
 .ubin .kartu{ padding:19px; margin:0; }
-.ubin .lbl{ font-size:12px; letter-spacing:.04em; text-transform:uppercase; }
+.ubin .lbl{ font-size:12px; }
 .ubin .n{ font-size:37px; font-weight:700; line-height:1.2; margin-top:7px; color:var(--aksen); letter-spacing:-.02em; }
 .opsi{ border:none; background:var(--bg); padding:12px 19px; border-radius:12px; margin:7px 0; }
 .opsi:has(input:checked){ background:rgba(242,181,60,.1); box-shadow:inset 0 0 0 1px var(--aksen); }
@@ -197,7 +197,7 @@ table{ font-size:14px; } th{ font-size:12px; }
 .galeri{ gap:19px; }
 img.prev,video.prev{ border:none; }
 .pp-baris{ gap:19px; }
-.pp-t{ font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--redup); margin:19px 0 12px; }
+.pp-t{ font-size:12px; font-weight:600; color:var(--redup); margin:19px 0 12px; }
 .pp-n{ margin-top:7px; }
 #toast{ font-size:14px; }
 /* ---- HP: menu melayang di atas, selalu ada ---- */
@@ -726,7 +726,7 @@ function garis(titik){
   var W=420,H=160,pl=36,pr=12,pt=12,pb=24, vs=titik.map(function(t){return t[1];});
   var mx=Math.max.apply(null,vs), mn=Math.min(0,Math.min.apply(null,vs)); if(mx===mn) mx=mn+1;
   var x=function(i){ return pl+i*(W-pl-pr)/(titik.length-1); }, y=function(v){ return pt+(1-(v-mn)/(mx-mn))*(H-pt-pb); };
-  var s='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">';
+  var s='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet">';
   (mx-mn<2?[mn,mx]:[mn,(mn+mx)/2,mx]).forEach(function(g){ s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="#2B2B2B"/><text x="'+(pl-6)+'" y="'+(y(g)+4)+'" fill="#9A968F" font-size="12" text-anchor="end">'+fmt(Math.round(g))+'</text>'; });
   s+='<polyline fill="none" stroke="#F2B53C" stroke-width="2" stroke-linejoin="round" points="'+titik.map(function(t,i){ return x(i)+','+y(t[1]); }).join(' ')+'"/>';
   titik.forEach(function(t,i){ s+='<g><circle cx="'+x(i)+'" cy="'+y(t[1])+'" r="10" fill="transparent"><title>'+esc(t[0])+': '+fmt(t[1])+'</title></circle><circle cx="'+x(i)+'" cy="'+y(t[1])+'" r="4" fill="#F2B53C" stroke="#1A1A1A" stroke-width="2" pointer-events="none"/></g>'; });
