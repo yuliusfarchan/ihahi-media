@@ -356,7 +356,7 @@ function kontenDariTren(ids){
   var daftar = String(ids||'').split(',').filter(String).map(function(id){ return DATA.konten.filter(function(k){ return k.id===id; })[0]; }).filter(Boolean);
   if(!daftar.length) return '<div class="sudut redup">Konten dari tren ini nggak tercatat.</div>';
   var label = {'Draft':'konsep','Revisi':'konsep','Disimpan':'disimpan','Manual':'dibuang','Antre visual':'diproses','Cek gambar':'cek gambar','Konsep OK':'diproses','Visual siap':'cek video','Siap tayang':'terjadwal','Tayang':'tayang','Gagal':'gagal'};
-  return '<div class="turunan">'+daftar.map(function(k){ return '<div class="trn"><span class="q">'+esc(String(k.quote).split('\n')[0])+'</span><span class="redup">'+(label[k.status]||esc(k.status))+'</span></div>'; }).join('')+'</div>';
+  return '<div class="turunan">'+daftar.map(function(k){ var st=(k.status==='Draft'||k.status==='Revisi')?'':' · '+(label[k.status]||esc(k.status)); return '<div class="trn">'+chip(k.ekspresi)+'<span class="q">'+esc(String(k.quote).split('\n')[0])+'</span><span class="redup">'+esc(k.pilar||'')+st+'</span></div>'; }).join('')+'</div>';
 }
 function hTren(){
   var rs = DATA.riset.slice().reverse();
