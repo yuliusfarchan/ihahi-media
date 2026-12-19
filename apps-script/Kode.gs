@@ -772,6 +772,40 @@ function kerjakanVisual() {
 }
 
 /** Jalan tiap 15 menit: terbitkan konten yang jadwalnya sudah lewat. */
+/** Hapus file video/gambar di GitHub 15 menit setelah postingan tayang (Instagram sudah punya salinannya). Semua versi lama konten itu ikut dihapus. */
+function bersihkanFileTayang_() {
+  var pr = PropertiesService.getScriptProperties();
+  var repo = rahasia_('GITHUB_REPO');
+  var head = { Authorization: 'Bearer ' + rahasia_('GITHUB_TOKEN'), Accept: 'application/vnd.github+json' };
+  var siap = kontenSemua_().filter(function (k) {
+    if (k.status !== 'Tayang' || pr.getProperty('BERSIH_' + k.id)) return false;
+    var w = waktuJadwal_(k.diperbarui);
+    return w && Date.now() - w.getTime() >= 15 * 60 * 1000;
+  });
+  if (!siap.length) return;
+  var daftar = {};
+  ['png', 'mp4'].forEach(function (f) {
+    var r = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/contents/' + f, { headers: head, muteHttpExceptions: true });
+    daftar[f] = r.getResponseCode() === 200 ? JSON.parse(r.getContentText()) : [];
+  });
+  siap.forEach(function (k) {
+    var gagal = false, hapus = 0;
+    ['png', 'mp4'].forEach(function (f) {
+      daftar[f].forEach(function (x) {
+        var nama = x.name.replace(/\.(png|mp4)$/, '');
+        if (nama !== k.id && nama.indexOf(k.id + '-') !== 0) return;
+        var r = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/contents/' + f + '/' + x.name, {
+          method: 'delete', headers: head, contentType: 'application/json', muteHttpExceptions: true,
+          payload: JSON.stringify({ message: 'hapus file ' + k.id + ' (sudah tayang)', sha: x.sha }) });
+        if (r.getResponseCode() < 300 || r.getResponseCode() === 404) hapus++; else gagal = true;
+      });
+    });
+    if (gagal) { log_('bersihkanFileTayang_', 'WARN', k.id + ': sebagian file gagal dihapus, dicoba lagi nanti'); return; }
+    pr.setProperty('BERSIH_' + k.id, '1');
+    log_('bersihkanFileTayang_', 'INFO', k.id + ': ' + hapus + ' file dihapus dari GitHub');
+  });
+}
+
 function cekTayang() {
   // Terbitkan dulu yang sudah jatuh tempo, baru kerjaan lain yang lama (bikin draf, render).
   terbitkanJatuhTempo_(0);
@@ -780,6 +814,7 @@ function cekTayang() {
   if (kontenSemua_().some(function (k) { return k.status === 'Antre visual'; })) kerjakanVisual();
   cekVideo();
   terbitkanJatuhTempo_(0);
+  try { bersihkanFileTayang_(); } catch (e) { log_('bersihkanFileTayang_', 'WARN', e.message); }
   pasangPemicuTayang_();
 }
 
