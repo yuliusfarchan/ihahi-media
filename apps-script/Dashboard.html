@@ -291,6 +291,7 @@ body.terang input[type="datetime-local"]{ color-scheme:light; }
 .pp-bar{display:flex;justify-content:space-between;align-items:center;gap:7px}
 .pd-bentuk{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.pd-bt{display:flex;flex-direction:column;gap:7px;align-items:flex-start;padding:12px;background:var(--bg);border-radius:12px}.pd-persen{margin-left:7px;padding:3px 7px;border-radius:7px;background:rgba(242,181,60,.22);color:#8A5A00;font-weight:600;font-size:12px}.pd-cth2{font-family:'Space Mono',monospace;font-size:12px;margin-top:7px;padding:7px 12px;background:var(--kartu);border-radius:7px;border-left:3px solid #E0A21F}
 @media (max-width:760px){.pd-bentuk{grid-template-columns:1fr}}
+.kiri .tombol.rapat{margin-top:12px;gap:7px;flex-wrap:nowrap}.jadwal-b{display:flex;align-items:center;gap:7px;margin-top:12px;color:var(--redup)}.jadwal-b input{flex:1;min-width:0;width:100%;font-size:12px;padding:12px 7px 12px 12px}.kiri .ib.utama{padding:0 12px !important}
 </style>
 </head>
 <body class="terang">
@@ -486,19 +487,19 @@ function kartuSimpan(x){
     ib('buang','Buang','aksi(\'tolak\',\''+x.id+'\',\'ditolak\',this)','bahaya')+'</div></div>';
 }
 function kartuGambar(x){
-  return '<div class="kartu grid2"><div><img class="prev" data-id="'+x.id+'" style="display:none"><div class="redup">Memuat gambar…</div></div><div>'+meta(x)+
-    '<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+kotakRevisi(x,'revisiVisual')+
-    '<div class="tombol">'+ib('cek','Gambar oke, bikin video','aksi(\'setujuGambar\',\''+x.id+'\',\'\',this)','utama','Oke')+
-    ib('revisi','Revisi teks','buka(\'rv-'+x.id+'\')')+ib('batal','Balik ke konsep','aksi(\'batal\',\''+x.id+'\',\'\',this)')+'</div></div></div>';
+  return '<div class="kartu grid2"><div class="kiri"><img class="prev" data-id="'+x.id+'" style="display:none"><div class="redup">Memuat gambar…</div>'+
+    '<div class="tombol rapat">'+ib('cek','Gambar oke, bikin video','aksi(\'setujuGambar\',\''+x.id+'\',\'\',this)','utama','Oke')+
+    ib('revisi','Revisi teks','buka(\'rv-'+x.id+'\')')+ib('batal','Balik ke konsep','aksi(\'batal\',\''+x.id+'\',\'\',this)')+'</div></div>'+
+    '<div>'+meta(x)+'<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+kotakRevisi(x,'revisiVisual')+'</div></div>';
 }
 function kartuVisual(x){
-  return '<div class="kartu grid2"><div><img class="prev" data-id="'+x.id+'" style="display:none"><div class="redup">Memuat gambar…</div></div><div>'+meta(x)+
-    '<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+pilihanSound(x)+
-    '<div class="tombol" style="margin-top:4.5px;align-items:center"><input id="sh-'+x.id+'" placeholder="Mau lagu yang gimana?" style="flex:1;width:auto">'+ib('ulang','Cari lagu lain','aksi(\'ulangSound\',\''+x.id+'\',document.getElementById(\'sh-'+x.id+'\').value,this)')+'</div>'+
-    '<div class="tombol" style="align-items:center;margin-top:12px"><span data-tip="Jadwal tayang" style="color:var(--redup)">'+I('jadwal')+'</span><input id="j-'+x.id+'" type="datetime-local" step="300" value="'+esc(String(DATA.saranJadwal||'').replace(' ','T').replace(/T(\d):/,'T0$1:'))+'" style="flex:1;width:auto;"></div>'+
-    kotakRevisi(x,'revisiVisual')+
-    '<div class="tombol">'+ib('cek','Setuju, jadwalkan','setujuVisual(\''+x.id+'\',this)','utama','Jadwalkan')+
-    ib('revisi','Revisi teks','buka(\'rv-'+x.id+'\')')+'</div></div></div>';
+  var saran = esc(String(DATA.saranJadwal||'').replace(' ','T').replace(/T(\d):/,'T0$1:'));
+  return '<div class="kartu grid2"><div class="kiri"><img class="prev" data-id="'+x.id+'" style="display:none"><div class="redup">Memuat gambar…</div>'+
+    '<div class="jadwal-b"><span data-tip="Jadwal tayang">'+I('jadwal')+'</span><input id="j-'+x.id+'" type="datetime-local" step="300" value="'+saran+'"></div>'+
+    '<div class="tombol rapat">'+ib('cek','Setuju, jadwalkan','setujuVisual(\''+x.id+'\',this)','utama','Jadwalkan')+ib('revisi','Revisi teks','buka(\'rv-'+x.id+'\')')+'</div></div>'+
+    '<div>'+meta(x)+'<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+pilihanSound(x)+
+    '<div class="tombol" style="margin-top:7px;align-items:center"><input id="sh-'+x.id+'" placeholder="Mau lagu yang gimana?" style="flex:1;width:auto">'+ib('ulang','Cari lagu lain','aksi(\'ulangSound\',\''+x.id+'\',document.getElementById(\'sh-'+x.id+'\').value,this)')+'</div>'+
+    kotakRevisi(x,'revisiVisual')+'</div></div>';
 }
 function kartuGagal(x){
   return '<div class="kartu">'+meta(x)+quoteHtml(x.quote)+'<div class="tombol">'+ib('ulang','Jadwalkan ulang','aksi(\'ulangTerbit\',\''+x.id+'\',\'\',this)','utama','Ulang')+'</div></div>';
