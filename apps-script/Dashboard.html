@@ -275,6 +275,14 @@ body.terang .merah,body.terang .pd-h.merah .ikon{ color:#C2543A; } body.terang .
 .tahap button.aktif{ box-shadow:inset 0 0 0 1.5px var(--aksen); }
 body.terang .tahap button.aktif{ background:#FFFFFF; box-shadow:inset 0 0 0 1.5px #E0A21F; }
 @media (max-width:760px){ .daftar{ grid-template-columns:1fr; } .daftar .tombol .ib:not(.utama):not(.teks){ width:37px; height:37px; } }
+
+/* kartu gambar / video & lagu: pratinjau besar */
+.daftar.lebar{ grid-template-columns:repeat(auto-fill,minmax(560px,1fr)); }
+.daftar .grid2{ grid-template-columns:263px 1fr; gap:19px; }
+.daftar .grid2 video.prev,.daftar .grid2 img.prev{ max-height:none; object-fit:contain; background:var(--bg); }
+input[type="datetime-local"]{ color-scheme:dark; }
+body.terang input[type="datetime-local"]{ color-scheme:light; }
+@media (max-width:760px){ .daftar.lebar{ grid-template-columns:1fr; } .daftar .grid2{ grid-template-columns:1fr; } .daftar .grid2 img.prev{ max-width:263px; margin:0 auto; } }
 </style>
 </head>
 <body class="terang">
@@ -480,7 +488,7 @@ function kartuVisual(x){
   return '<div class="kartu grid2"><div><img class="prev" data-id="'+x.id+'" style="display:none"><div class="redup">Memuat gambar…</div></div><div>'+meta(x)+
     '<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+pilihanSound(x)+
     '<div class="tombol" style="margin-top:4.5px;align-items:center"><input id="sh-'+x.id+'" placeholder="Mau lagu yang gimana?" style="flex:1;width:auto">'+ib('ulang','Cari lagu lain','aksi(\'ulangSound\',\''+x.id+'\',document.getElementById(\'sh-'+x.id+'\').value,this)')+'</div>'+
-    '<div class="tombol" style="align-items:center;margin-top:12px"><span data-tip="Jadwal tayang" style="color:var(--redup)">'+I('jadwal')+'</span><input id="j-'+x.id+'" type="datetime-local" step="300" value="'+esc(String(DATA.saranJadwal||'').replace(' ','T').replace(/T(\d):/,'T0$1:'))+'" style="flex:1;width:auto;color-scheme:dark"></div>'+
+    '<div class="tombol" style="align-items:center;margin-top:12px"><span data-tip="Jadwal tayang" style="color:var(--redup)">'+I('jadwal')+'</span><input id="j-'+x.id+'" type="datetime-local" step="300" value="'+esc(String(DATA.saranJadwal||'').replace(' ','T').replace(/T(\d):/,'T0$1:'))+'" style="flex:1;width:auto;"></div>'+
     kotakRevisi(x,'revisiVisual')+
     '<div class="tombol">'+ib('cek','Setuju, jadwalkan','setujuVisual(\''+x.id+'\',this)','utama','Jadwalkan')+
     ib('revisi','Revisi teks','buka(\'rv-'+x.id+'\')')+'</div></div></div>';
