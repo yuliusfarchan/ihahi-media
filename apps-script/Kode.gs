@@ -1114,7 +1114,7 @@ function apiData() {
   var perf = sheet_('Performa').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[1]; });
   var fol = sheet_('Follower').getDataRange().getDisplayValues().slice(1).filter(function (r) { return r[0]; });
   return { konten: semua, pedoman: ped, pengaturan: set, riset: riset, log: log, siklus: siklusSekarang_(), saranJadwal: saran,
-    hurufPerBaris: hurufPerBaris_(ukuranHuruf_()), performa: perf, follower: fol };
+    hurufPerBaris: hurufPerBaris_(ukuranHuruf_()), performa: perf, follower: fol, pilar: PILAR };
 }
 
 /** Gambar PNG sebagai data URI untuk pratinjau Gate 2. */
