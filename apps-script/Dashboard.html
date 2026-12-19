@@ -304,6 +304,12 @@ body.terang input[type="datetime-local"]{ color-scheme:light; }
 .daftar.lebar .grid2>div:last-child{display:flex;flex-direction:column;gap:12px}
 .daftar.lebar .grid2>div:last-child>*{margin:0 !important}
 @media (max-width:760px){.daftar.lebar .grid2{grid-template-columns:1fr}.daftar.lebar .kiri img.prev{max-width:212px;margin:0 auto}}
+
+/* kotak revisi: tombol kirim di dalam kotak, pojok kanan bawah */
+.rev-box{position:relative;margin-top:12px}
+.rev-box textarea{width:100%;min-height:94px;padding:12px 61px 12px 12px;box-sizing:border-box;resize:none}
+.rev-box .rev-kirim{position:absolute;right:7px;bottom:7px;margin:0}
+.rev-box .rev-kirim .ib{width:37px;height:37px;padding:0 !important;border-radius:50%}
 </style>
 </head>
 <body class="terang">
@@ -481,8 +487,8 @@ function meta(x){
     (x.error?'<div class="redup" style="color:#F08A6C">'+esc(x.error)+'</div>':'');
 }
 function kotakRevisi(x, aksiNama){
-  return '<div class="tutup" id="rv-'+x.id+'"><textarea id="k-'+x.id+'" placeholder="Mau diubah gimana?"></textarea>'+
-    '<div class="tombol">'+ib('kirim','Kirim revisi','revisi(\''+aksiNama+'\',\''+x.id+'\',this)')+'</div></div>';
+  return '<div class="tutup rev-box" id="rv-'+x.id+'"><textarea id="k-'+x.id+'" placeholder="Mau diubah gimana?"></textarea>'+
+    '<div class="rev-kirim">'+ib('kirim','Kirim revisi','revisi(\''+aksiNama+'\',\''+x.id+'\',this)','utama')+'</div></div>';
 }
 function kartuKonsep(x){
   return '<div class="kartu">'+meta(x)+insight(x)+quoteHtml(x.quote)+barisPanjang(x.quote)+'<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+
