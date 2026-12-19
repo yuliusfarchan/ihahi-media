@@ -297,7 +297,7 @@ function kartuGambar(x){
     ib('revisi','Revisi teks','buka(\'rv-'+x.id+'\')')+ib('batal','Balik ke konsep','aksi(\'batal\',\''+x.id+'\',\'\',this)')+'</div></div></div>';
 }
 function kartuVisual(x){
-  return '<div class="kartu grid2"><div><video class="prev" controls playsinline src="'+esc(x.mp4_url)+'"></video></div><div>'+meta(x)+
+  return '<div class="kartu grid2"><div><img class="prev" data-id="'+x.id+'" style="display:none"><div class="redup">Memuat gambar…</div></div><div>'+meta(x)+
     '<div class="redup">'+esc(x.caption)+' '+esc(x.tagar)+'</div>'+pilihanSound(x)+
     '<div class="tombol" style="margin-top:4px;align-items:center"><input id="sh-'+x.id+'" placeholder="Mau lagu yang gimana?" style="flex:1;width:auto">'+ib('ulang','Cari lagu lain','aksi(\'ulangSound\',\''+x.id+'\',document.getElementById(\'sh-'+x.id+'\').value,this)')+'</div>'+
     '<div class="tombol" style="align-items:center;margin-top:12px"><span data-tip="Jadwal tayang" style="color:var(--redup)">'+I('jadwal')+'</span><input id="j-'+x.id+'" type="datetime-local" step="300" value="'+esc(String(DATA.saranJadwal||'').replace(' ','T').replace(/T(\d):/,'T0$1:'))+'" style="flex:1;width:auto;color-scheme:dark"></div>'+

@@ -610,20 +610,47 @@ function renderVisual_(id) {
   return filePng.getId();
 }
 
-/** Gambar disetujui: kirim PNG ke GitHub untuk dirender jadi video. */
+/** Gambar disetujui: langsung ke "Visual siap" (pilih lagu & jadwal). Tidak ada yang naik ke GitHub dulu. */
 function kirimVideo_(id) {
   var k = kontenById_(id);
+  if (!String(k.png_url).match(/[-\w]{25,}/)) throw new Error('Gambar belum ada');
+  setKonten_(k._baris, { mp4_url: '', status: 'Visual siap', error: '' });
+}
+
+/** Naikkan PNG ke GitHub supaya dirender jadi video. Dipanggil mepet jam tayang saja (privasi: file publik sesingkat mungkin). */
+function kirimVideoGithub_(k) {
   var m = String(k.png_url).match(/[-\w]{25,}/);
   if (!m) throw new Error('Gambar belum ada');
   var bytes = DriveApp.getFileById(m[0]).getBlob().getBytes();
-  // Nama berversi: tiap render (termasuk revisi) dapat video baru, bukan video lama.
-  var berkas = id + '-' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss');
+  var berkas = k.id + '-' + Utilities.formatDate(new Date(), TZ, 'yyMMddHHmmss');
   kirimKeGithub_('png/' + berkas + '.png', bytes, 'png ' + berkas);
   var repo = rahasia_('GITHUB_REPO').split('/');
   var mp4 = 'https://' + repo[0].toLowerCase() + '.github.io/' + repo[1] + '/mp4/' + berkas + '.mp4';
-  setKonten_(k._baris, { mp4_url: mp4, status: 'Konsep OK', error: '' });
-  PropertiesService.getScriptProperties().setProperty('CEK_VIDEO_SISA', '10');
-  jadwalkanCekVideo_(2);
+  setKonten_(k._baris, { mp4_url: mp4 });
+  k.mp4_url = mp4;
+  return mp4;
+}
+
+/** "Siap tayang" yang jadwalnya <= 45 menit lagi: naikkan file ke GitHub sekarang (sebelumnya tidak ada di sana). */
+function siapkanVideoTayang_() {
+  kontenSemua_().forEach(function (k) {
+    if (k.status !== 'Siap tayang' || k.mp4_url) return;
+    var w = waktuJadwal_(k.jadwal);
+    if (!w || w.getTime() - Date.now() > 45 * 60000) return;
+    try { kirimVideoGithub_(k); log_('siapkanVideoTayang_', 'INFO', k.id + ' naik ke GitHub untuk dirender'); }
+    catch (e) { log_('siapkanVideoTayang_', 'WARN', k.id + ': ' + e.message); }
+  });
+}
+
+/** Pastikan video bisa diakses Instagram sebelum terbit; kalau belum ada, naikkan dan tunggu maks ~3 menit. */
+function pastikanVideo_(k) {
+  if (!k.mp4_url) kirimVideoGithub_(k);
+  for (var i = 0; i < 9; i++) {
+    var r = UrlFetchApp.fetch(k.mp4_url, { method: 'get', muteHttpExceptions: true, followRedirects: true, headers: { Range: 'bytes=0-1' } });
+    if (r.getResponseCode() === 200 || r.getResponseCode() === 206) return;
+    Utilities.sleep(20000);
+  }
+  throw new Error('Video belum siap di GitHub (render belum selesai).');
 }
 
 /** Cek video lebih sering (tiap 2 menit, maks 10x) setelah gambar dikirim, tanpa nunggu siklus 15 menit. */
@@ -808,6 +835,7 @@ function bersihkanFileTayang_() {
 
 function cekTayang() {
   // Terbitkan dulu yang sudah jatuh tempo, baru kerjaan lain yang lama (bikin draf, render).
+  try { siapkanVideoTayang_(); } catch (e) { log_('siapkanVideoTayang_', 'WARN', e.message); }
   terbitkanJatuhTempo_(0);
   var pr = PropertiesService.getScriptProperties();
   if (pr.getProperty('ANTRIAN_draf') !== null || pr.getProperty('ANTRIAN_drafKecil') !== null || pr.getProperty('ANTRIAN_draf1') !== null || pr.getProperty('ANTRIAN_evergreen') !== null || pr.getProperty('ANTRIAN_tren') !== null) kerjakanAntrian();
@@ -820,6 +848,7 @@ function cekTayang() {
 
 /** Dipanggil pemicu sekali jalan, 3 menit sebelum jadwal, supaya posting naik tepat waktu. */
 function tayangTepat() {
+  try { siapkanVideoTayang_(); } catch (e) { log_('siapkanVideoTayang_', 'WARN', e.message); }
   terbitkanJatuhTempo_(4);
   pasangPemicuTayang_();
 }
@@ -863,6 +892,7 @@ function terbitkanJatuhTempo_(majuMenit) {
 }
 
 function terbitkan_(k, waktu) {
+  pastikanVideo_(k);
   var p = pengaturan_();
   var ig = rahasia_('IG_USER_ID');
   var caption = k.caption + (k.tagar ? '\n\n' + k.tagar : '');
@@ -1175,7 +1205,7 @@ function apiAksi_(aksi, id, isi) {
       try { kirimVideo_(id); }
       catch (e) { setKonten_(k._baris, { error: 'Gagal kirim ke GitHub: ' + e.message + ' (coba klik lagi)' }); throw e; }
       setKonten_(k._baris, { error: '' });
-      return 'Oke, video lagi dibikin. Biasanya 2–5 menit, nanti muncul di Cek visual.';
+      return 'Gambar oke. Sekarang pilih lagu dan jadwal di tab Video & lagu.';
     case 'ulangGambar':       // bikin ulang gambar dengan teks yang sama
       setKonten_(k._baris, { status: 'Antre visual', error: '' });
       ScriptApp.newTrigger('kerjakanVisual').timeBased().after(10 * 1000).create();
