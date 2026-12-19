@@ -471,7 +471,7 @@ function buka(id){ document.getElementById(id).classList.toggle('buka'); }
 function barisPanjang(q){
   var maks=DATA.hurufPerBaris||40;
   var lebih=String(q||'').split('\n').map(function(l){return l.trim();}).filter(function(l){return l.length>maks;});
-  return lebih.length?'<div class="redup" style="color:#F08A6C">'+lebih.length+' baris lebih dari '+maks+' huruf, bakal turun ke baris bawah.</div>':'';
+  return '';
 }
 function insight(x){
   return x.insight&&x.insight!=='undefined' ? '<div class="insight">'+I('ide')+'<span>'+esc(x.insight)+'</span></div>' : '';
