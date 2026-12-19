@@ -409,7 +409,6 @@ function pilihanSound(x){
     var cek = String(o.id)===String(x.sound_id) || (!x.sound_id && i===0);
     var link = o.preview||('https://www.instagram.com/reels/audio/'+o.id+'/');
     return '<label class="opsi"><input type="radio" name="s-'+x.id+'" value="'+esc(o.id)+'"'+(cek?' checked':'')+'><div style="flex:1"><b>'+esc(o.judul)+'</b>'+(o.artis?' <span class="redup">'+esc(o.artis)+'</span>':'')+
-      (o.jenis==='lagu'?' <span class="redup">· lagu penuh'+(o.detik?', '+Math.floor(o.detik/60)+':'+('0'+(o.detik%60)).slice(-2):'')+'</span>':' <span class="redup">· potongan'+(o.detik?' '+o.detik+' dtk':'')+(!o.artis&&/^audio asli/i.test(o.judul)?', suara asli dari video kreator (bukan lagu)':', audio viral dari video orang')+'</span>')+
       (o.alasan?'<div class="redup">'+esc(o.alasan)+'</div>':'')+'</div><a class="redup" data-tip="Dengar" style="color:inherit" target="_blank" href="'+esc(link)+'">'+I('dengar')+'</a></label>';
   }).join('')+'</div>';
 }
