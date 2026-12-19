@@ -579,6 +579,7 @@ function hTren(){
   var tab = [['baru','Baru'],['dipakai','Sudah jadi konten'],['disimpan','Disimpan']];
   var h = '<div class="tombol alat">'+ib('ulang','Cari tren sekarang','aksi(\'cariTren\',\'\',\'\',this)','utama','Cari tren')+ib('tambah','Tambah sendiri','buka(\'tren-baru\')')+'</div>'+
     '<div class="tutup kartu" id="tren-baru"><input id="r-i" placeholder="Topik atau link (misal: banyak yang putus jelang tahun baru)"><input id="r-c" placeholder="Apa yang orang omongin (opsional)" style="margin-top:7px"><input id="r-s" type="hidden" value="Manual">'+
+    '<div class="tombol" style="margin-top:7px;align-items:center"><label class="ib" data-tip="Isi otomatis dari foto atau screenshot" style="width:auto;padding:0 12px;gap:7px;cursor:pointer">'+I('gambar')+'<span class="lbl">Dari foto</span><input id="r-f" type="file" accept="image/*" multiple style="display:none" onchange="bacaFoto(this)"></label><span class="redup" id="r-fs"></span></div>'+
     '<div class="tombol">'+ib('cek','Simpan','tambahRiset(this)','utama','Simpan')+'</div></div>'+
     '<div class="tahap">'+tab.map(function(t){ return '<button class="'+(TAB_TREN===t[0]?'aktif':'')+'" onclick="TAB_TREN=\''+t[0]+'\';gambar()"><span class="lbl">'+t[1]+'</span><span class="n">'+hit[t[0]]+'</span></button>'; }).join('')+'</div>';
   var tampil = rs.filter(function(r){ return st(r)===TAB_TREN; });
@@ -592,6 +593,16 @@ function hTren(){
       : ib('konsep','Bikin 1 konsep lagi dari tren ini','aksi(\'trenAjukan\',\''+baris+'\',\'\',this)','utama','Bikin lagi');
     return '<div class="kartu tren"><div class="topik">'+esc(r[2])+'</div><div>'+esc(r[3])+'</div>'+(r[4]?'<div class="sudut">'+esc(r[4])+'</div>':'')+
       (TAB_TREN==='dipakai'?kontenDariTren(r[6]):'')+'<div class="kaki"><span>'+esc(r[1])+' · '+esc(String(r[0]).slice(0,10))+'</span></div><div class="tombol">'+btn+'</div></div>'; }).join('')+'</div>';
+}
+function kecilkan(file){ return new Promise(function(ok,tidak){ var fr=new FileReader(); fr.onerror=function(){tidak(new Error('Gagal baca file'));};
+  fr.onload=function(){ var im=new Image(); im.onerror=function(){tidak(new Error('Bukan gambar'));}; im.onload=function(){ var r=Math.min(1,1280/Math.max(im.width,im.height)); var c=document.createElement('canvas'); c.width=Math.round(im.width*r); c.height=Math.round(im.height*r); c.getContext('2d').drawImage(im,0,0,c.width,c.height); ok(c.toDataURL('image/jpeg',0.82)); }; im.src=fr.result; }; fr.readAsDataURL(file); }); }
+function bacaFoto(el){
+  var fs=Array.prototype.slice.call(el.files||[],0,4); if(!fs.length) return;
+  var st=document.getElementById('r-fs'); st.textContent='Membaca foto…';
+  Promise.all(fs.map(kecilkan)).then(function(arr){
+    google.script.run.withSuccessHandler(function(h){ document.getElementById('r-i').value=h.topik||''; document.getElementById('r-c').value=h.omongan||''; document.getElementById('r-s').value='Manual · foto'; st.textContent='Sudah diisi, cek dulu lalu Simpan.'; el.value=''; })
+      .withFailureHandler(function(e){ st.textContent=''; gagal(e); el.value=''; }).apiBacaFoto(arr);
+  }).catch(function(e){ st.textContent=''; gagal(e); });
 }
 function tambahRiset(b){ b.disabled=true;
   google.script.run.withSuccessHandler(function(m){ toast(m); muat(); }).withFailureHandler(gagal)

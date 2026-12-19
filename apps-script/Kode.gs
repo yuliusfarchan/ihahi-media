@@ -138,7 +138,7 @@ function tandaiKuotaHabis_(model) {
   log_('gemini_', 'WARN', 'Kuota harian ' + model + ' habis, dilewati sampai ' + Utilities.formatDate(reset, TZ, 'yyyy-MM-dd HH:mm') + ' WIB');
 }
 
-function gemini_(prompt, jsonSchema, sekali, tools) {
+function gemini_(prompt, jsonSchema, sekali, tools, gambar) {
   var p = pengaturan_();
   var model = p.model_gemini || 'gemini-4-hydrogen';
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
@@ -146,6 +146,7 @@ function gemini_(prompt, jsonSchema, sekali, tools) {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: { temperature: 1.0 }
   };
+  (gambar || []).forEach(function (g) { body.contents[0].parts.push({ inline_data: { mime_type: g.mime, data: g.data } }); });
   if (tools) body.tools = tools;
   if (jsonSchema) {
     body.generationConfig.responseMimeType = 'application/json';
@@ -1297,6 +1298,22 @@ function apiSimpanPengaturan(baris) {
     for (var i = 1; i < v.length; i++) if (v[i][0] === b[0]) { sh.getRange(i + 1, 2).setValue(b[1]); return; }
   });
   return 'Pengaturan tersimpan.';
+}
+
+/** Baca screenshot/foto (tren, komentar, postingan) jadi topik + apa yang orang omongin. Hasilnya cuma diisikan ke form untuk dicek. */
+function apiBacaFoto(daftar) {
+  var g = (daftar || []).slice(0, 4).map(function (x) {
+    var m = String(x).match(/^data:(image\/[\w+.-]+);base64,(.+)$/);
+    if (!m) throw new Error('File bukan gambar.');
+    return { mime: m[1], data: m[2] };
+  });
+  if (!g.length) throw new Error('Pilih foto dulu.');
+  var h = gemini_('Ini screenshot atau foto dari media sosial (tren, komentar, atau postingan). Rangkum untuk bahan konten akun quote Gen Z. ' +
+    'topik: satu kalimat pendek bahasa Indonesia santai tentang apa yang lagi dibahas. ' +
+    'omongan: apa yang orang-orang bilang atau rasakan, dua kalimat maksimal. Jangan mengarang hal yang tidak terlihat di gambar.',
+    { type: 'OBJECT', properties: { topik: { type: 'STRING' }, omongan: { type: 'STRING' } }, required: ['topik', 'omongan'] },
+    true, null, g);
+  return h;
 }
 
 function apiTambahRiset(sumber, isi, catatan) {
