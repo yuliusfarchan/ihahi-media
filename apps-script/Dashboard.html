@@ -310,6 +310,7 @@ body.terang input[type="datetime-local"]{ color-scheme:light; }
 .rev-box textarea{width:100%;min-height:94px;padding:12px 61px 12px 12px;box-sizing:border-box;resize:none}
 .rev-box .rev-kirim{position:absolute;right:7px;bottom:7px;margin:0}
 .rev-box .rev-kirim .ib{width:37px;height:37px;padding:0 !important;border-radius:50%}
+.pt-link{display:flex !important;flex-direction:row !important;justify-content:flex-start !important;gap:12px;align-items:center;text-decoration:none;color:inherit;padding:19px}.pt-link .pd-ik{flex:none}
 </style>
 </head>
 <body class="terang">
@@ -703,12 +704,17 @@ function hPengaturan(){
   var dipakai = {};
   var baris = function(k, nama, ket){ dipakai[k]=1; return '<label class="set-b" data-tip="'+esc(ket)+'"><span>'+esc(nama)+'</span><input class="set" data-k="'+esc(k)+'" value="'+esc(cari(k))+'"></label>'; };
   var ket = function(k){ var r=DATA.pengaturan.filter(function(x){return x[0]===k;})[0]; return r?String(r[2]).slice(0,60):''; };
-  var h = '<div class="daftar">'+GRUP_SET.map(function(g){
+  var grup = '<div class="daftar">'+GRUP_SET.map(function(g){
     return '<div class="kartu"><div class="pd-h"><span class="pd-ik">'+I(g[1])+'</span>'+g[0]+'</div>'+g[2].filter(function(x){ return DATA.pengaturan.some(function(r){ return r[0]===x[0]; }); }).map(function(x){ return baris(x[0],x[1],ket(x[0])); }).join('')+'</div>'; }).join('')+'</div>';
   var sisa = DATA.pengaturan.filter(function(r){ return !dipakai[r[0]]; });
-  h = '<div class="tombol alat">'+ib('cek','Simpan pengaturan','simpanSet(this)','utama','Simpan')+ib('pengaturan','Lanjutan: warna, template, yang jarang diganti','buka(\'set-lanjut\')','teks','Lanjutan')+'</div>'+h+
-    '<div class="tutup kartu" id="set-lanjut" style="margin-top:12px"><div class="judul-k">Lanjutan</div><div class="redup" style="margin-bottom:7px">Jarang diganti. Ubah cuma kalau tahu efeknya.</div>'+
-    sisa.map(function(r){ return baris(r[0], r[0], String(r[2]).slice(0,60)); }).join('')+'</div>';
+  var tautan = function(url, ikon, judul, ket){ return url ? '<a class="kartu pt-link" href="'+esc(url)+'" target="_blank" rel="noopener"><span class="pd-ik">'+I(ikon)+'</span><span><b>'+judul+'</b><br><span class="redup">'+ket+'</span></span></a>' : '<div class="kartu pt-link"><span class="pd-ik">'+I(ikon)+'</span><span><b>'+judul+'</b><br><span class="redup">'+ket+'</span></span></div>'; };
+  var h = '<div class="daftar">'+
+    tautan(DATA.driveUrl,'gambar','Folder Drive','Gambar, video, laporan. '+(DATA.driveUrl?'Klik untuk buka.':'Muncul setelah deploy terbaru jalan (maks 15 menit).'))+
+    tautan(DATA.sheetUrl,'pedoman','Google Sheet','Database semua konten dan pengaturan.')+'</div>'+
+    '<div class="tombol alat" style="margin-top:19px">'+ib('pengaturan','Semua pengaturan teknis, jarang diganti','buka(\'set-lanjut\')','teks','Pengaturan teknis')+'</div>'+
+    '<div class="tutup" id="set-lanjut"><div class="redup" style="margin-bottom:12px">Jarang diganti. Ubah cuma kalau tahu efeknya.</div>'+grup+
+    '<div class="kartu" style="margin-top:12px"><div class="judul-k">Lainnya</div>'+sisa.map(function(r){ return baris(r[0], r[0], String(r[2]).slice(0,60)); }).join('')+'</div>'+
+    '<div class="tombol alat" style="margin-top:12px">'+ib('cek','Simpan pengaturan','simpanSet(this)','utama','Simpan')+'</div></div>';
   return h;
 }
 function simpanSet(b){ b.disabled=true;
