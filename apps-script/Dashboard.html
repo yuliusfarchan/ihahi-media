@@ -116,7 +116,7 @@
     nav button { justify-content:center; padding:12px 0; } main { padding:19px 12px 50px; }
     .grid2, .daftar .grid2 { grid-template-columns:1fr; } .daftar, .daftar.lebar { grid-template-columns:1fr; }
   }
-.kartu.pp{display:flex;flex-direction:row;gap:12px;align-items:flex-start}.pp-g{width:84px;flex:none}.pp-g img{width:100%;border-radius:7px}.pp-i{flex:1;min-width:0}.pp-q{margin:4px 0}.pp-m{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0}.pp-m b{font-weight:600}
+.pp-baris{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.pp img{width:100%;border-radius:7px;display:block}.pp a{display:block}.pp-m{margin-top:7px}.pp-n{display:flex;justify-content:space-between;gap:7px;margin-top:4px}.pp-m b{font-weight:600}
 </style>
 </head>
 <body>
@@ -443,22 +443,22 @@ function hPerforma(){
   h += '<div class="ubin">'+[['Posting',posts.length],['Views',jum(function(p){return p.views;})],['Reach',jum(function(p){return p.reach;})],
     ['Likes',jum(function(p){return p.likes;})],['Share + save',jum(function(p){return p.shares+p.saved;})],['Follower',folAkhir]]
     .map(function(t){ return '<div class="kartu"><div class="lbl">'+t[0]+'</div><div class="n">'+fmt(t[1])+'</div></div>'; }).join('')+'</div>';
-  // Best & weak post: gabungan awareness (reach, views) dan engagement (total engagement, ER/reach)
-  posts.forEach(function(p){ p.eng=p.likes+p.comments+p.shares+p.saved; p.er=p.reach?p.eng/p.reach:0; });
-  var peringkat = function(f){ var u=posts.slice().sort(function(a,b){ return f(b)-f(a); }); var m={}; u.forEach(function(p,i){ m[p.id]=i+1; }); return m; };
-  var rReach=peringkat(function(p){return p.reach;}), rViews=peringkat(function(p){return p.views;}), rEng=peringkat(function(p){return p.eng;}), rEr=peringkat(function(p){return p.er;});
-  var n = posts.length;
-  posts.forEach(function(p){ p.aw=(rReach[p.id]+rViews[p.id])/2; p.en=(rEng[p.id]+rEr[p.id])/2; p.skor=(p.aw+p.en)/2; p.rA=rReach[p.id]; p.rE=rEr[p.id]; });
-  var urut = posts.slice().sort(function(a,b){ return a.skor-b.skor; });
-  var jml = Math.min(3, Math.floor(n/2)) || 1;
-  var best = urut.slice(0,jml), weak = n>1 ? urut.slice(-jml).reverse() : [];
-  var kartuP = function(p){ return '<div class="kartu pp"><div class="pp-g"><img class="prev" data-id="'+p.id+'" style="display:none"><div class="redup">Memuat…</div></div><div class="pp-i">'+
-    '<div>'+chip(p.eks)+'</div><div class="pp-q">'+esc(p.quote)+'</div>'+
-    '<div class="pp-m"><span>Reach <b>'+fmt(p.reach)+'</b></span><span>Views <b>'+fmt(p.views)+'</b></span><span>Engagement <b>'+fmt(p.eng)+'</b></span><span>ER/Reach <b>'+(p.er*100).toFixed(1)+'%</b></span></div>'+
-    '<div class="redup">Awareness #'+p.rA+' · Engagement #'+p.rE+' dari '+n+'</div></div></div>'; };
-  h += '<div class="grid2" style="grid-template-columns:1fr 1fr;align-items:start"><div><div class="judul-k">Best post</div><div class="daftar" style="grid-template-columns:1fr">'+best.map(kartuP).join('')+'</div></div>'+
-    '<div><div class="judul-k">Weak post</div><div class="daftar" style="grid-template-columns:1fr">'+(weak.length?weak.map(kartuP).join(''):'<div class="kartu kosong">Belum cukup posting.</div>')+'</div></div></div>'+
-    '<div class="redup" style="margin:7px 0 12px">Urutan gabungan: awareness (reach + views) dan engagement (like+komen+share+save, dan ER = engagement ÷ reach), masing-masing berbobot sama.</div>';
+  // Best & weak post, dipisah: awareness (reach + views) dan engagement (total engagement + ER/reach)
+  posts.forEach(function(p){ p.eng=p.likes+p.comments+p.shares+p.saved; p.er=p.reach?p.eng/p.reach:0; p.link=(peta[p.id]||{}).permalink||''; });
+  var n = posts.length, jml = Math.min(3, Math.floor(n/2)) || 1;
+  var rank = function(f){ var u=posts.slice().sort(function(a,b){ return f(b)-f(a); }), m={}; u.forEach(function(p,i){ m[p.id]=i; }); return m; };
+  var kartuP = function(p, m1, m2){ var g='<img class="prev" data-id="'+p.id+'" style="display:none"><div class="redup">Memuat…</div>';
+    return '<div class="pp">'+(p.link?'<a href="'+esc(p.link)+'" target="_blank" rel="noopener" data-tip="Buka di Instagram">'+g+'</a>':'<div>'+g+'</div>')+
+      '<div class="pp-m"><div>'+chip(p.eks)+'</div><div class="pp-n"><span>'+m1[0]+' <b>'+m1[1]+'</b></span><span>'+m2[0]+' <b>'+m2[1]+'</b></span></div></div></div>'; };
+  var blok = function(judul, f1, f2, m1, m2){
+    var r1=rank(f1), r2=rank(f2);
+    var urut = posts.slice().sort(function(a,b){ return (r1[a.id]+r2[a.id])-(r1[b.id]+r2[b.id]); });
+    var best = urut.slice(0,jml), weak = n>1 ? urut.slice(-jml).reverse() : [];
+    var kol = function(t, arr){ return '<div class="kartu"><div class="judul-k">'+t+'</div>'+(arr.length?'<div class="pp-baris">'+arr.map(function(p){ return kartuP(p, m1(p), m2(p)); }).join('')+'</div>':'<div class="redup">Belum cukup posting.</div>')+'</div>'; };
+    return '<div class="judul-k" style="margin:12px 0 7px">'+judul+'</div><div class="grid2" style="grid-template-columns:1fr 1fr;align-items:start">'+kol('Best',best)+kol('Weak',weak)+'</div>'; };
+  h += blok('Awareness · reach + views', function(p){return p.reach;}, function(p){return p.views;}, function(p){return ['Reach',fmt(p.reach)];}, function(p){return ['Views',fmt(p.views)];});
+  h += blok('Engagement · total engagement + ER/reach', function(p){return p.eng;}, function(p){return p.er;}, function(p){return ['Engage',fmt(p.eng)];}, function(p){return ['ER',(p.er*100).toFixed(1)+'%'];});
+  h += '<div class="redup" style="margin:7px 0 12px">Klik gambar buat buka postingannya di Instagram. Engagement = like + komen + share + save, ER = engagement ÷ reach.</div>';
   // Garis waktu: total views per tarikan, dan follower
   var perTgl = {}; rows.forEach(function(r){ var t=String(r[0]).slice(0,10); (perTgl[t]=perTgl[t]||{})[r[1]] = +r[7]||0; });
   var tgl = Object.keys(perTgl).sort(), jalan = {};
