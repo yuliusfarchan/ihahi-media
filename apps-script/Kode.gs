@@ -211,11 +211,10 @@ var SKEMA_KONTEN = {
 };
 
 var BENTUK_RUMUS = {
-  dialog: 'Percakapan 2-4 baris bergantian dengan nama pembicara ("Ibu: ...", "Gua: ..."), satu baris kosong, lalu punch: satu kalimat pendek tentang apa yang sebenarnya dirasa, bukan yang diucapkan.',
-  tindakan: 'TANPA dialog dan tanpa tanda kutip. 2-3 kalimat narasi tindakan kecil sehari-hari, satu baris kosong, lalu punch pendek yang membuka rasa di baliknya (boleh lompatan waktu).',
-  benda: 'TANPA dialog. Gambarkan satu benda atau kebiasaan sehari-hari dan apa yang orang lakukan padanya, satu baris kosong, lalu punch yang menunjukkan rasa yang nggak diucapin.',
-  chat: 'Format pesan chat: baris bergantian "Dia: ..." dan "Gua: ..." dengan balasan sangat pendek dan huruf kecil seperti ngetik di HP, satu baris kosong, lalu punch tentang apa yang sebenarnya terjadi di luar chat.',
-  ucapan_vs_pikiran: 'Satu baris ucapan ke orang ("Ke temen: ..."), lalu satu atau dua baris kenyataan yang bertentangan dengan ucapan itu. Tanpa percakapan bolak-balik.'
+  dialog: 'Percakapan 2-4 baris bergantian dengan nama pembicara ("Ibu: ...", "Gua: ..."), satu baris kosong, lalu punch: satu kalimat pendek tentang apa yang sebenarnya dirasa. Boleh bergaya chat (balasan pendek huruf kecil) kalau ceritanya lewat HP.',
+  di_mulut_vs_di_hati: 'Satu orang, dua lapis, dengan label persis: baris "Di mulut: ..." lalu baris "Di hati: ..." (boleh dua pasang). Tanpa percakapan dengan orang lain. Baris "Di hati" adalah punch-nya.',
+  momen_kecil: 'TANPA dialog dan tanpa label. Narasi satu adegan kecil (tindakan atau benda sehari-hari), 2-3 kalimat, satu baris kosong, lalu punch pendek yang membuka rasa di baliknya.',
+  daftar: 'Satu baris judul berakhir titik dua, contoh "Tanda lo capek tapi bilang gapapa:", lalu tepat 3 poin bernomor "1) ...", "2) ...", "3) ..." yang pendek. Poin ketiga paling menusuk. Tanpa percakapan.'
 };
 
 function promptKonten_(jumlah, tipe, bahanTren, syarat) {
@@ -235,6 +234,7 @@ function promptKonten_(jumlah, tipe, bahanTren, syarat) {
     'Jangan bikin konten yang cuma ngerti kalau orang ngikutin beritanya: trennya jadi pemicu rasa, bukan bahan lelucon tentang beritanya.',
     'Isi "insight" dengan alasan singkat kenapa konsep ini relevan sekarang (apa yang lagi dirasain/diomongin orang).',
     'RUMUS TIAP BENTUK (kolom bentuk harus cocok dengan format quote-nya):\n' + BENTUK.map(function (b) { return '- ' + b + ': ' + BENTUK_RUMUS[b]; }).join('\n'),
+    'TUJUAN: konten yang bikin orang mau share/repost dan like, bukan memancing komentar. Jangan akhiri dengan pertanyaan ke penonton.',
     'Porsi bentuk dialog sekitar ' + Math.round(Number(String(p.rasio_dialog).replace(',', '.')) * 100) + '%, sisanya bentuk lain.',
     'Sebar pilar dan ekspresi serata mungkin. Quote maksimal 4 baris setup + 1 punch. Tiap baris (termasuk nama pembicara dan tanda kutip) maksimal ' + hurufPerBaris_(ukuranHuruf_()) + ' huruf supaya muat satu baris di gambar.',
     'Caption 1-2 kalimat santai yang melengkapi, bukan mengulang quote. Tagar persis satu.',
@@ -1288,6 +1288,16 @@ function apiAksi_(aksi, id, isi) {
       if (k.status === 'Siap tayang') { setKonten_(k._baris, { status: 'Visual siap', jadwal: '' }); return 'Jadwal dibatalkan. Balik ke Cek visual.'; }
       if (k.status === 'Revisi' || k.status === 'Manual') { setKonten_(k._baris, { status: k.png_url ? 'Visual siap' : 'Draft' }); return 'Dibatalkan.'; }
       return 'Status ' + k.status + ' tidak bisa dibatalkan.';
+    case 'aturJadwal': {      // ubah jam tayang yang sudah terjadwal
+      if (k.status !== 'Siap tayang') throw new Error('Hanya yang masih terjadwal yang bisa diatur ulang.');
+      var jb = String(isi || '').replace('T', ' ').slice(0, 16);
+      if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(jb)) throw new Error('Format jadwal tidak dikenal.');
+      var wb = waktuJadwal_(jb);
+      if (!wb || wb.getTime() < Date.now() + 5 * 60 * 1000) throw new Error('Jadwal harus minimal 5 menit dari sekarang.');
+      setKonten_(k._baris, { jadwal: jb, error: '' });
+      pasangPemicuTayang_();
+      return 'Jadwal diubah ke ' + jb + '.';
+    }
     case 'ulangTerbit':
       setKonten_(k._baris, { status: 'Siap tayang', jadwal: jadwalBerikut_(), error: '' }); pasangPemicuTayang_(); return 'Dijadwalkan ulang.';
     case 'bikinDraf': antre_('drafKecil'); return 'Oke, 3 draf tambahan lagi dibikin di belakang dari tren terbaru. Lo dapet email kalau udah jadi.';
