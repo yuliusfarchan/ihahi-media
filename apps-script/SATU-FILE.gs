@@ -288,7 +288,8 @@ function cariTren() {
     'Cari apa yang LAGI BANYAK DIBAHAS orang Indonesia, terutama Gen Z, dalam 7 hari terakhir: obrolan di X/TikTok/Instagram, momen musiman, berita yang bikin orang curhat.',
     trends.length ? 'Pencarian Google Trends Indonesia hari ini: ' + trends.join(', ') + '.' : '',
     'Pilih 6 topik yang bisa jadi bahan quote relatable soal hubungan, keluarga, kerja/kuliah, uang, atau diri sendiri.',
-    'Hindari: politik praktis, SARA, bencana atau korban, gosip yang nyerang orang tertentu, hal yang cuma dimengerti fans.',
+    'Hindari: politik praktis dan nama pejabat/politisi, SARA, bencana atau korban, gosip yang nyerang orang tertentu, hal yang cuma dimengerti fans.',
+    'Topik harus sesuatu yang memang lagi rame minggu ini (spesifik, ada momennya), bukan tema umum yang selalu ada.',
     'Balas HANYA JSON array tanpa teks lain: [{"topik":"...","insight":"apa yang orang rasain/omongin, 1 kalimat","sudut":"ide sudut pandang relatable, 1 kalimat","sumber":"dari mana tahu, singkat"}]'
   ].filter(String).join('\n');
   var teks, pakaiSearch = true;
@@ -322,7 +323,8 @@ function simpanDraf_(hasil) {
     var o = {
       id: idBaru_(tipe === 'tren' ? 'T' : 'E'), siklus: siklus, tipe: tipe,
       pilar: h.pilar, ekspresi: h.ekspresi, bentuk: h.bentuk,
-      quote: h.quote, caption: h.caption, tagar: String(h.tagar || '').trim(), status: 'Draft',
+      // Kadang AI ngirim "\n" sebagai teks biasa, bukan baris baru: dirapikan di sini.
+      quote: String(h.quote || '').replace(/\\n/g, '\n'), caption: h.caption, tagar: String(h.tagar || '').trim(), status: 'Draft',
       insight: h.insight || ''
     };
     // Sound dipilih saat visual dibuat (opsiSound_), berdasarkan isi quote.
@@ -338,7 +340,7 @@ function revisiKonsep_(id, komentar) {
     '\nCaption: ' + k.caption + '\nPilar: ' + k.pilar + ', ekspresi: ' + k.ekspresi +
     '\n\nKomentar dari pemilik akun: ' + komentar + '\nPertahankan pilar dan ekspresi kecuali komentar meminta lain.';
   var h = gemini_(prompt, SKEMA_KONTEN)[0];
-  var ubah = { pilar: h.pilar, ekspresi: h.ekspresi, bentuk: h.bentuk, quote: h.quote, caption: h.caption,
+  var ubah = { pilar: h.pilar, ekspresi: h.ekspresi, bentuk: h.bentuk, quote: String(h.quote || '').replace(/\\n/g, '\n'), caption: h.caption,
     tagar: h.tagar, status: 'Draft', komentar_revisi: komentar, insight: h.insight || k.insight, png_url: '', mp4_url: '',
     sound_id: '', sound_judul: '', sound_artis: '', sound_preview: '', sound_opsi: '' };
   setKonten_(k._baris, ubah);
