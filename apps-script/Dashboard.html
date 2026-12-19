@@ -2,7 +2,7 @@
 <html>
 <head>
 <base target="_top">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
   :root { /* Skala rasio emas (φ ≈ 1,618): teks 12px, tinggi baris 1,6 → satuan jarak 19px, turunannya 12, 7, 4,5, 3; huruf besar 15px (12×√φ). */
     --luar:#0B0B0B; --bg:#141414; --kartu:#1A1A1A; --kartu2:#222; --garis:#2B2B2B; --teks:#E9E5DD; --redup:#9A968F; --aksen:#F2B53C;
@@ -112,6 +112,32 @@
   }
 .pp-baris{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.pp img{width:100%;border-radius:7px;display:block}.pp a{display:block}.pp-m{margin-top:7px}.pp-n{display:flex;justify-content:space-between;gap:7px;margin-top:4.5px}.pp-h{font-size:15px;font-weight:600;line-height:1.6}.pp-t{font-weight:600;margin:12px 0 7px}.pp-m b{font-weight:600}
 .ped{grid-template-columns:1fr 1fr;align-items:start}.ped-g{display:grid;grid-template-columns:1fr 1fr;gap:0 19px}.ped-e{display:flex;gap:7px;align-items:center;margin-bottom:4.5px}.ped-w{display:flex;flex-wrap:wrap;gap:4.5px}.ped-p{padding:3px 7px;border:1px solid var(--garis);border-radius:4.5px}.ped-ol{margin:0;padding-left:19px}.ped-ol li{margin-bottom:3px}.ped-i{color:var(--redup);margin-bottom:3px}.alat{margin:0 0 12px;align-items:center}.set-b{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:center;margin-bottom:4.5px}.set-b span{color:var(--redup)}.set-b input{padding:3px 7px}
+.pd-hero{display:flex;gap:19px;align-items:stretch;background:linear-gradient(135deg,#1F1E1C,#1A1A1A 60%);padding:19px}
+.pd-hero-i{flex:1;display:flex;flex-direction:column;justify-content:center;gap:7px}
+.pd-faces{display:flex;gap:7px}.pd-faces .wajah:nth-child(even){transform:translateY(4.5px)}
+.pd-nama{font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.6;margin-top:7px}
+.pd-pil{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}.pd-pil span{display:inline-flex;align-items:center;gap:7px;padding:3px 12px;border:1px solid var(--garis);border-radius:19px;background:var(--bg)}.pd-pil .ikon{color:var(--aksen)}
+.pd-post{width:131px;aspect-ratio:4/5;flex:none;background:#1F1E1C;border:1px solid var(--garis);border-radius:7px;padding:12px;display:flex;flex-direction:column;justify-content:center;font-family:'Space Mono',monospace;color:#F3EFE7;box-shadow:0 12px 31px rgba(0,0,0,.4)}
+.pd-post-t{font-size:7px;line-height:1.6}.pd-post-f{display:flex;align-items:center;gap:4.5px;margin-top:12px;font-size:7px;opacity:.6}
+.pd-h{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:600;margin-bottom:12px}.pd-h .ikon{color:var(--aksen)}
+.pd-h.merah .ikon,.merah{color:#F08A6C}.pd-h.hijau .ikon,.hijau{color:#8DB38B}
+.pd-2{grid-template-columns:1fr 1fr;align-items:stretch}.pd-2>.kartu{margin-bottom:12px}
+.pd-alur{display:flex;align-items:center;gap:7px}.pd-step{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:12px 7px;background:var(--bg);border-radius:12px}
+.pd-panah{color:var(--redup)}.pd-ik{width:31px;height:31px;border-radius:12px;background:rgba(242,181,60,.12);color:var(--aksen);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pd-ik.kecil{width:19px;height:19px;border-radius:4.5px;background:none}
+.pd-5{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.pd-eks{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4.5px;padding:12px 7px;border-radius:12px;border:1px solid color-mix(in srgb,var(--w) 40%,transparent);background:color-mix(in srgb,var(--w) 9%,transparent)}
+.pd-eks b{color:var(--w)}.pd-eks span{color:var(--redup)}
+.pd-pilar{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;padding:12px 4.5px;border-radius:12px;background:var(--bg)}
+.pd-atur{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:7px}
+.pd-a{display:grid;grid-template-columns:auto auto 1fr;gap:7px;align-items:start;padding:12px;background:var(--bg);border-radius:12px}
+.pd-no{font-family:'Space Mono',monospace;font-weight:700;color:var(--aksen)}
+.pd-li{display:flex;gap:7px;align-items:flex-start;padding:4.5px 0;border-bottom:1px solid var(--garis)}.pd-li:last-of-type{border-bottom:none}.pd-li .ikon{margin-top:3px}
+.pd-call{display:flex;gap:7px;align-items:flex-start;margin-top:12px;padding:7px 12px;border-radius:7px;background:rgba(127,163,199,.1);color:#B9CDE2}.pd-call .ikon{margin-top:3px;flex:none}
+.pd-cth{font-family:'Space Mono',monospace;padding:7px 12px;background:var(--bg);border-radius:7px;margin-bottom:7px;border-left:3px solid var(--garis)}
+.pd-ok .pd-cth{border-left-color:#8DB38B}.pd-no2 .pd-cth{border-left-color:#F08A6C}
+.pd-tag{display:block;font-family:'Plus Jakarta Sans',sans-serif;color:var(--redup);margin-top:3px}
+@media (max-width:760px){.pd-5{grid-template-columns:repeat(2,1fr)}.pd-hero{flex-direction:column}.pd-alur{flex-direction:column}}
 </style>
 </head>
 <body>
@@ -162,6 +188,23 @@ var IKON = {
   kirim:'<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
   daun:'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5.2-6.1"/>',
   api:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.3 1.7 1.4 2.8 2.5 2.8z"/>',
+  rumah:'<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+  duaorang:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/>',
+  hati:'<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
+  tas:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  orang:'<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  gunting:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+  kutip:'<path d="M3 21c3 0 7-1 7-8V5c0-1.2-.8-2-2-2H4c-1.2 0-2 .8-2 2v6c0 1.2.8 2 2 2h3c0 4-2 6-4 6z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.2-.8-2-2-2h-4c-1.2 0-2 .8-2 2v6c0 1.2.8 2 2 2h3c0 4-2 6-4 6z"/>',
+  mata:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  koin:'<circle cx="8" cy="8" r="6"/><path d="M18.1 10.4A6 6 0 1 1 10.3 18M7 6h1v4"/>',
+  petir:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+  chat:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/>',
+  senyum:'<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
+  silang:'<path d="M18 6 6 18M6 6l12 12"/>',
+  perisai:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  jam:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  panah:'<path d="M5 12h14M12 5l7 7-7 7"/>',
   sinyal:'<path d="M5 12.6a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0M12 20h.01"/>'
 };
 function I(n){ return '<svg class="ikon" viewBox="0 0 24 24">'+(IKON[n]||'')+'</svg>'; }
@@ -382,30 +425,68 @@ function tambahRiset(b){ b.disabled=true;
 // ---------- PEDOMAN ----------
 var NAMA_PED = {status:'Status',rumus:'Rumus',karakter_ekspresi:'Karakter ekspresi',dilarang:'Dilarang',bentuk_lain:'Bentuk lain',tema_depresi:'Tema depresi',contoh_disukai:'Contoh yang lo suka',contoh_ditolak:'Contoh yang lo tolak'};
 var ARTI_EKS = {HAHAHA:'capek lalu ketawa',HIHIHI:'senang tapi ditahan',HUHUHU:'berharap tanpa minta',HEHEHE:'bohong sopan',HOHOHO:'menang diam-diam'};
+var IKON_PILAR = {'Anak':'rumah','Kakak/Adik':'duaorang','Pasangan':'hati','Mahasiswa & First Jobber':'tas','Diri Sendiri':'orang'};
+var IKON_ATURAN = ['target','gunting','kutip','mata','koin','petir','chat'];
+/** Wajah kecil per ekspresi (lingkaran warna + mata & mulut). */
+function wajah(e, ukuran){
+  var m = {
+    HAHAHA:'<path d="M7 10q1.5-2 3 0M14 10q1.5-2 3 0"/><path d="M7 14h10q-1 5-5 5t-5-5z" fill="#141414"/>',
+    HIHIHI:'<circle cx="8.5" cy="10" r="1" fill="#141414"/><circle cx="15.5" cy="10" r="1" fill="#141414"/><path d="M9 15q3 2 6 0"/><circle cx="6.5" cy="13.5" r="1.3" fill="#141414" opacity=".25" stroke="none"/><circle cx="17.5" cy="13.5" r="1.3" fill="#141414" opacity=".25" stroke="none"/>',
+    HUHUHU:'<path d="M7 10l3-1.2M17 10l-3-1.2"/><circle cx="9" cy="12" r="1" fill="#141414"/><circle cx="15" cy="12" r="1" fill="#141414"/><path d="M9 17q3-2.5 6 0"/>',
+    HEHEHE:'<path d="M7.5 10.5h3M13.5 10.5h3"/><path d="M8 15h8"/><path d="M18.5 5.5q1 1.6 0 2.4q-1-.8 0-2.4z" fill="#141414" stroke="none"/>',
+    HOHOHO:'<path d="M7 10.5q1.5 1 3 0M14 10.5q1.5 1 3 0"/><path d="M9 15q3 1.5 6-1"/>'
+  }[e]||'';
+  return '<svg class="wajah" width="'+(ukuran||31)+'" height="'+(ukuran||31)+'" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="var(--'+e+')"/><g fill="none" stroke="#141414" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+m+'</g></svg>';
+}
 function ped(k){ var r=DATA.pedoman.filter(function(x){ return x[0]===k; })[0]; return r?r[1]:''; }
 function hPedoman(){
   var versi = DATA.pedoman.length ? DATA.pedoman[0][2] : '';
-  var eksTeks = ped('karakter_ekspresi');
-  var arti = {}; ['HAHAHA','HIHIHI','HUHUHU','HEHEHE','HOHOHO'].forEach(function(e){ var m=eksTeks.match(new RegExp(e+'\\s+([^.]+)')); arti[e]=m?m[1]:ARTI_EKS[e]; });
+  var EKS = ['HAHAHA','HIHIHI','HUHUHU','HEHEHE','HOHOHO'];
+  var eksTeks = ped('karakter_ekspresi'), arti = {};
+  EKS.forEach(function(e){ var m=eksTeks.match(new RegExp(e+'\\s+([^.]+)')); arti[e]=m?m[1]:ARTI_EKS[e]; });
   var jam = cari('jam_tayang')||'19:00';
-  var konsep = '<div class="kartu"><div class="pp-h">i.hahihuheho</div><div class="redup">Quote keseharian Gen Z: yang diucapin beda sama yang dirasa.</div>'+
-    '<div class="ped-g">'+
-      '<div><div class="pp-t">Rumus</div><div>'+esc(ped('rumus'))+'</div></div>'+
-      '<div><div class="pp-t">Ritme</div><div>'+esc(cari('posting_per_minggu')||7)+' posting seminggu, 1 per hari jam '+esc(jam)+'. Konsep dibikin '+esc(cari('hari_draf')||'Sabtu')+', approval sampai '+esc(cari('hari_tenggat')||'Minggu')+'.</div></div>'+
-      '<div><div class="pp-t">Ekspresi</div>'+Object.keys(arti).map(function(e){ return '<div class="ped-e">'+chip(e)+'<span>'+esc(arti[e])+'</span></div>'; }).join('')+'</div>'+
-      '<div><div class="pp-t">Pilar</div><div class="ped-w">'+(DATA.pilar||[]).map(function(p){ return '<span class="ped-p">'+esc(p)+'</span>'; }).join('')+'</div>'+
-        '<div class="pp-t">Visual</div><div>Catatan HP: latar arang, huruf '+esc(cari('font')||'Space Mono')+' '+esc(cari('ukuran_huruf')||26)+'pt, Reels '+esc(cari('durasi_video_detik')||6)+' detik, 4:5.</div></div>'+
-    '</div></div>';
+  // contoh post: ambil dari contoh_disukai, buang catatan dalam kurung
+  var contoh = String(ped('contoh_disukai')||'Ibu nanya "kerjaan lancar?" Gua jawab "lancar, Bu."').split(' | ')[0].replace(/\s*\([^)]*\)\s*$/,'');
+  var ekContoh = (String(ped('contoh_disukai')).match(/HAHAHA|HIHIHI|HUHUHU|HEHEHE|HOHOHO/)||['HEHEHE'])[0];
+  var kal = contoh.replace(/([.?!"”])\s+/g,'$1\n').split('\n'), punch = kal.pop();
+  var mock = '<div class="pd-post"><div class="pd-post-t">'+kal.map(esc).join('<br>')+'<br><b>'+esc(punch)+'</b></div><div class="pd-post-f">'+wajah(ekContoh,19)+'<span>'+esc(cari('watermark')||'i.hahihuheho')+'</span></div></div>';
+  var hero = '<div class="kartu pd-hero"><div class="pd-hero-i">'+
+      '<div class="pd-faces">'+EKS.map(function(e){ return wajah(e,31); }).join('')+'</div>'+
+      '<div class="pd-nama">i.hahihuheho</div><div class="redup">Quote keseharian Gen Z. Yang diucapin beda sama yang dirasa.</div>'+
+      '<div class="pd-pil">'+
+        '<span>'+I('jadwal')+esc(cari('posting_per_minggu')||7)+' post / minggu</span>'+
+        '<span>'+I('jam')+'Tayang '+esc(jam)+'</span>'+
+        '<span>'+I('cek')+'Approval '+esc(cari('hari_draf')||'Sabtu')+'–'+esc(cari('hari_tenggat')||'Minggu')+'</span>'+
+        '<span>'+I('video')+'Reels '+esc(cari('durasi_video_detik')||6)+' dtk · 4:5</span>'+
+      '</div></div>'+mock+'</div>';
+  var rumus = '<div class="kartu"><div class="pd-h">'+I('petir')+'Rumus</div><div class="pd-alur">'+
+      [['chat','Ucapan orang','"Kerjaan lancar?"'],['senyum','Jawaban sopan','"Lancar, Bu."'],['hati','Rasa yang nggak diucapin','padahal...']].map(function(x,i){
+        return (i?'<span class="pd-panah">'+I('panah')+'</span>':'')+'<div class="pd-step"><span class="pd-ik">'+I(x[0])+'</span><b>'+x[1]+'</b><span class="redup">'+x[2]+'</span></div>'; }).join('')+
+      '</div><div class="redup" style="margin-top:7px">Pukulannya ada di jarak antara yang diucapin dan yang dirasa.</div></div>';
+  var ekspresi = '<div class="kartu"><div class="pd-h">'+I('senyum')+'5 ekspresi</div><div class="pd-5">'+EKS.map(function(e){
+      return '<div class="pd-eks" style="--w:var(--'+e+')">'+wajah(e,31)+'<b>'+e+'</b><span>'+esc(arti[e])+'</span></div>'; }).join('')+'</div></div>';
+  var pilar = '<div class="kartu"><div class="pd-h">'+I('target')+'5 pilar</div><div class="pd-5">'+(DATA.pilar||[]).map(function(p){
+      return '<div class="pd-pilar"><span class="pd-ik">'+I(IKON_PILAR[p]||'orang')+'</span><b>'+esc(p)+'</b></div>'; }).join('')+'</div></div>';
   var atur = DATA.pedoman.filter(function(r){ return /^aturan_/.test(r[0]); });
-  var lain = DATA.pedoman.filter(function(r){ return !/^aturan_/.test(r[0]) && ['rumus','karakter_ekspresi','status'].indexOf(r[0])<0; });
-  var aturan = '<div class="kartu"><div class="judul-k">Aturan nulis</div><ol class="ped-ol">'+atur.map(function(r){ return '<li>'+esc(r[1])+'</li>'; }).join('')+'</ol>'+
-    lain.map(function(r){ var isi=String(r[1]); var list=/contoh_/.test(r[0])?isi.split(' | '):[isi];
-      return '<div class="pp-t">'+esc(NAMA_PED[r[0]]||r[0])+'</div>'+list.map(function(x){ return '<div class="ped-i">'+esc(x)+'</div>'; }).join(''); }).join('')+'</div>';
+  var aturan = '<div class="kartu"><div class="pd-h">'+I('konsep')+'Aturan nulis</div><div class="pd-atur">'+atur.map(function(r,i){
+      return '<div class="pd-a"><span class="pd-no">'+('0'+(i+1)).slice(-2)+'</span><span class="pd-ik kecil">'+I(IKON_ATURAN[i]||'cek')+'</span><span>'+esc(r[1])+'</span></div>'; }).join('')+'</div></div>';
+  var jangan = String(ped('dilarang')).split(/\.\s*/).filter(String);
+  var bentuk = String(ped('bentuk_lain')).replace(/^Selain dialog:\s*/,'').split(/\.\s*/)[0].split(/,\s*/).filter(String);
+  var dd = '<div class="grid2 pd-2">'+
+      '<div class="kartu"><div class="pd-h merah">'+I('silang')+'Jangan</div>'+jangan.map(function(x){ return '<div class="pd-li"><span class="merah">'+I('silang')+'</span>'+esc(x)+'</div>'; }).join('')+
+        (ped('tema_depresi')?'<div class="pd-call">'+I('perisai')+'<span>'+esc(ped('tema_depresi'))+'</span></div>':'')+'</div>'+
+      '<div class="kartu"><div class="pd-h">'+I('kutip')+'Selain dialog, boleh</div>'+bentuk.map(function(x){ return '<div class="pd-li"><span class="hijau">'+I('cek')+'</span>'+esc(x)+'</div>'; }).join('')+
+        '<div class="redup" style="margin-top:7px">Porsi dialog sekitar '+Math.round(Number(String(cari('rasio_dialog')||'0.6').replace(',','.'))*100)+'%.</div></div></div>';
+  var suka = String(ped('contoh_disukai')).split(' | ').filter(String), tolak = String(ped('contoh_ditolak')).split(' | ').filter(String);
+  var pisah = function(x){ var m=x.match(/^(.*?)\s*\(([^)]*)\)\s*$/); return m?[m[1],m[2]]:[x,'']; };
+  var contohH = '<div class="grid2 pd-2">'+
+      '<div class="kartu pd-ok"><div class="pd-h hijau">'+I('cek')+'Yang lo suka</div>'+suka.map(function(x){ var p=pisah(x); return '<div class="pd-cth">'+esc(p[0])+(p[1]?'<span class="pd-tag">'+esc(p[1])+'</span>':'')+'</div>'; }).join('')+'</div>'+
+      '<div class="kartu pd-no2"><div class="pd-h merah">'+I('silang')+'Yang lo tolak</div>'+tolak.map(function(x){ var p=pisah(x); return '<div class="pd-cth">'+esc(p[0])+(p[1]?'<span class="pd-tag">'+esc(p[1])+'</span>':'')+'</div>'; }).join('')+'</div></div>';
   var edit = '<div class="tutup" id="ped-edit">'+DATA.pedoman.map(function(r){ return '<div class="kartu"><input class="pb" value="'+esc(r[0])+'"><textarea class="pi" style="margin-top:7px">'+esc(r[1])+'</textarea></div>'; }).join('')+
     '<div class="kartu"><input class="pb" placeholder="Bagian baru (misal: aturan_8)"><textarea class="pi" style="margin-top:7px" placeholder="Isi"></textarea></div>'+
     '<div class="tombol"><button class="utama" onclick="simpanPedoman(this)">Simpan pedoman</button></div></div>';
-  return '<div class="tombol alat">'+ib('revisi','Edit pedoman','buka(\'ped-edit\')','teks','Edit')+'<span class="redup">Versi '+esc(versi)+' · dipakai AI tiap bikin konsep</span></div>'+
-    '<div class="grid2 ped">'+konsep+aturan+'</div>'+edit;
+  return '<div class="tombol alat">'+ib('revisi','Edit pedoman','buka(\'ped-edit\')','teks','Edit')+'<span class="redup">Versi '+esc(versi)+' · dipakai AI tiap bikin konsep</span></div>'+edit+
+    hero+'<div class="grid2 pd-2">'+rumus+pilar+'</div>'+ekspresi+aturan+dd+contohH;
 }
 function simpanPedoman(b){ b.disabled=true;
   var bs=document.querySelectorAll('.pb'), is=document.querySelectorAll('.pi'), rows=[];
@@ -415,17 +496,17 @@ function simpanPedoman(b){ b.disabled=true;
 // ---------- PENGATURAN ----------
 function cari(k){ var r=DATA.pengaturan.filter(function(x){return x[0]===k;})[0]; return r?r[1]:''; }
 var GRUP_SET = [
-  ['Jadwal', [['jam_tayang','Jam tayang'],['hari_draf','Hari bikin konsep'],['hari_tenggat','Batas approval'],['posting_per_minggu','Posting / minggu'],['mulai_siklus','Mulai minggu 1']]],
-  ['Konten', [['rasio_dialog','Porsi dialog (0–1)'],['durasi_video_detik','Durasi video (detik)'],['ukuran_huruf','Ukuran huruf (pt)'],['watermark','Watermark']]],
-  ['Lagu & Instagram', [['volume_sound','Volume lagu'],['volume_video','Volume video'],['share_to_feed','Juga di Feed']]],
-  ['AI & data', [['mode_ai','Mode AI'],['model_gemini','Model utama'],['model_cadangan','Model cadangan'],['interval_performa_hari','Tarik performa tiap (hari)'],['email_notifikasi','Email notifikasi']]]
+  ['Jadwal','jadwal', [['jam_tayang','Jam tayang'],['hari_draf','Hari bikin konsep'],['hari_tenggat','Batas approval'],['posting_per_minggu','Posting / minggu'],['mulai_siklus','Mulai minggu 1']]],
+  ['Konten','konsep', [['rasio_dialog','Porsi dialog (0–1)'],['durasi_video_detik','Durasi video (detik)'],['ukuran_huruf','Ukuran huruf (pt)'],['watermark','Watermark']]],
+  ['Lagu & Instagram','musik', [['volume_sound','Volume lagu'],['volume_video','Volume video'],['share_to_feed','Juga di Feed']]],
+  ['AI & data','api', [['mode_ai','Mode AI'],['model_gemini','Model utama'],['model_cadangan','Model cadangan'],['interval_performa_hari','Tarik performa tiap (hari)'],['email_notifikasi','Email notifikasi']]]
 ];
 function hPengaturan(){
   var dipakai = {};
   var baris = function(k, nama, ket){ dipakai[k]=1; return '<label class="set-b" data-tip="'+esc(ket)+'"><span>'+esc(nama)+'</span><input class="set" data-k="'+esc(k)+'" value="'+esc(cari(k))+'"></label>'; };
   var ket = function(k){ var r=DATA.pengaturan.filter(function(x){return x[0]===k;})[0]; return r?String(r[2]).slice(0,60):''; };
   var h = '<div class="daftar">'+GRUP_SET.map(function(g){
-    return '<div class="kartu"><div class="judul-k">'+g[0]+'</div>'+g[1].filter(function(x){ return DATA.pengaturan.some(function(r){ return r[0]===x[0]; }); }).map(function(x){ return baris(x[0],x[1],ket(x[0])); }).join('')+'</div>'; }).join('')+'</div>';
+    return '<div class="kartu"><div class="pd-h"><span class="pd-ik">'+I(g[1])+'</span>'+g[0]+'</div>'+g[2].filter(function(x){ return DATA.pengaturan.some(function(r){ return r[0]===x[0]; }); }).map(function(x){ return baris(x[0],x[1],ket(x[0])); }).join('')+'</div>'; }).join('')+'</div>';
   var sisa = DATA.pengaturan.filter(function(r){ return !dipakai[r[0]]; });
   h = '<div class="tombol alat">'+ib('cek','Simpan pengaturan','simpanSet(this)','utama','Simpan')+ib('pengaturan','Lanjutan: warna, template, yang jarang diganti','buka(\'set-lanjut\')','teks','Lanjutan')+'</div>'+h+
     '<div class="tutup kartu" id="set-lanjut" style="margin-top:12px"><div class="judul-k">Lanjutan</div><div class="redup" style="margin-bottom:7px">Jarang diganti. Ubah cuma kalau tahu efeknya.</div>'+
