@@ -202,7 +202,7 @@ function pilihanSound(x){
     var cek = String(o.id)===String(x.sound_id) || (!x.sound_id && i===0);
     var link = o.preview||('https://www.instagram.com/reels/audio/'+o.id+'/');
     return '<label class="opsi"><input type="radio" name="s-'+x.id+'" value="'+esc(o.id)+'"'+(cek?' checked':'')+'><div style="flex:1"><b>'+esc(o.judul)+'</b>'+(o.artis?' <span class="redup">'+esc(o.artis)+'</span>':'')+
-      (o.jenis==='lagu'?' <span class="redup">· lagu penuh</span>':'')+
+      (o.jenis==='lagu'?' <span class="redup">· lagu penuh'+(o.detik?', '+Math.floor(o.detik/60)+':'+('0'+(o.detik%60)).slice(-2):'')+'</span>':' <span class="redup">· potongan'+(o.detik?' '+o.detik+' dtk':'')+(!o.artis&&/^audio asli/i.test(o.judul)?', suara asli dari video kreator (bukan lagu)':', audio viral dari video orang')+'</span>')+
       (o.alasan?'<div class="redup">'+esc(o.alasan)+'</div>':'')+'</div><a class="redup" data-tip="Dengar" style="color:inherit" target="_blank" href="'+esc(link)+'">'+I('dengar')+'</a></label>';
   }).join('')+'</div>';
 }
@@ -323,16 +323,27 @@ function hJadwal(){
 }
 
 // ---------- BAHAN TREN ----------
+var TAB_TREN = 'baru';
 function hTren(){
   var rs = DATA.riset.slice().reverse();
-  var h = '<h3>Diperbarui AI tiap pagi. Draf baru selalu berangkat dari sini.</h3>'+
-    '<div class="tombol" style="margin:-6px 0 16px">'+ib('ulang','Cari tren sekarang','aksi(\'cariTren\',\'\',\'\',this)','utama','Cari tren')+ib('konsep','Tambah sendiri','buka(\'tren-baru\')')+'</div>'+
-    '<div class="tutup kartu" id="tren-baru"><input id="r-i" placeholder="Topik / link (misal: banyak yang putus jelang tahun baru)"><input id="r-c" placeholder="Apa yang orang omongin (opsional)" style="margin-top:6px"><input id="r-s" type="hidden" value="Manual">'+
-    '<div class="tombol">'+ib('cek','Simpan','tambahRiset(this)','utama','Simpan')+'</div></div>';
-  if(!rs.length) return h+'<div class="kartu kosong">Belum ada tren. Klik Cari tren.</div>';
-  return h+'<div class="daftar">'+rs.map(function(r){
+  var st = function(r){ var s=String(r[5]||''); return /^dipakai/.test(s)?'dipakai':/^disimpan/.test(s)?'disimpan':'baru'; };
+  var hit = {baru:0,dipakai:0,disimpan:0}; rs.forEach(function(r){ hit[st(r)]++; });
+  var tab = [['baru','Baru'],['dipakai','Sudah jadi konten'],['disimpan','Disimpan']];
+  var h = '<div class="tombol" style="margin:-4px 0 10px;align-items:center">'+ib('ulang','Cari tren sekarang','aksi(\'cariTren\',\'\',\'\',this)','utama','Cari tren')+ib('tambah','Tambah sendiri','buka(\'tren-baru\')')+'</div>'+
+    '<div class="tutup kartu" id="tren-baru"><input id="r-i" placeholder="Topik atau link (misal: banyak yang putus jelang tahun baru)"><input id="r-c" placeholder="Apa yang orang omongin (opsional)" style="margin-top:7px"><input id="r-s" type="hidden" value="Manual">'+
+    '<div class="tombol">'+ib('cek','Simpan','tambahRiset(this)','utama','Simpan')+'</div></div>'+
+    '<div class="tahap">'+tab.map(function(t){ return '<button class="'+(TAB_TREN===t[0]?'aktif':'')+'" onclick="TAB_TREN=\''+t[0]+'\';gambar()"><span class="lbl">'+t[1]+'</span><span class="n">'+hit[t[0]]+'</span></button>'; }).join('')+'</div>';
+  var tampil = rs.filter(function(r){ return st(r)===TAB_TREN; });
+  if(!tampil.length) return h+'<div class="kartu kosong">Kosong.</div>';
+  return h+'<div class="daftar">'+tampil.map(function(r){
+    var baris=r[6];
+    var btn = TAB_TREN==='baru'
+      ? ib('konsep','Ajukan jadi konten (bikin 1 konsep)','aksi(\'trenAjukan\',\''+baris+'\',\'\',this)','utama','Jadikan konten')+ib('bookmark','Simpan dulu','aksi(\'trenSimpan\',\''+baris+'\',\'\',this)')+ib('buang','Buang','aksi(\'trenBuang\',\''+baris+'\',\'\',this)','bahaya')
+      : TAB_TREN==='disimpan'
+      ? ib('konsep','Ajukan jadi konten (bikin 1 konsep)','aksi(\'trenAjukan\',\''+baris+'\',\'\',this)','utama','Jadikan konten')+ib('batal','Balik ke baru','aksi(\'trenPulihkan\',\''+baris+'\',\'\',this)')+ib('buang','Buang','aksi(\'trenBuang\',\''+baris+'\',\'\',this)','bahaya')
+      : ib('konsep','Bikin 1 konsep lagi dari tren ini','aksi(\'trenAjukan\',\''+baris+'\',\'\',this)','','Lagi');
     return '<div class="kartu tren"><div class="topik">'+esc(r[2])+'</div><div>'+esc(r[3])+'</div>'+(r[4]?'<div class="sudut">'+esc(r[4])+'</div>':'')+
-      '<div class="kaki"><span>'+esc(r[1])+' · '+esc(String(r[0]).slice(0,10))+'</span><span>'+(r[5]?'sudah dipakai':'belum dipakai')+'</span></div></div>'; }).join('')+'</div>';
+      '<div class="kaki"><span>'+esc(r[1])+' · '+esc(String(r[0]).slice(0,10))+'</span>'+(TAB_TREN==='dipakai'?'<span>'+esc(String(r[5]).replace('dipakai ','').slice(0,10))+'</span>':'')+'</div><div class="tombol">'+btn+'</div></div>'; }).join('')+'</div>';
 }
 function tambahRiset(b){ b.disabled=true;
   google.script.run.withSuccessHandler(function(m){ toast(m); muat(); }).withFailureHandler(gagal)
