@@ -313,6 +313,7 @@ body.terang input[type="datetime-local"]{ color-scheme:light; }
 .pt-link{display:flex !important;flex-direction:row !important;justify-content:flex-start !important;gap:12px;align-items:center;text-decoration:none;color:inherit;padding:19px}.pt-link .pd-ik{flex:none}
 .fk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.fk{display:flex;flex-direction:column;gap:4.5px}.fk select{width:100%}@media (max-width:760px){.fk-grid{grid-template-columns:1fr 1fr}}
 .st-pil{padding:3px 12px;border-radius:19px;font-size:12px;font-weight:600}.st-jadwal{background:rgba(242,181,60,.25);color:#8A5A00}.st-tayang{background:rgba(94,170,110,.22);color:#2E6B3E}.foto .jadwal-b input{flex:1;min-width:0;width:100%;font-size:12px;padding:12px}.foto .tombol.rapat .ib.utama{flex:1;justify-content:center}
+.kartu.bintang{display:flex !important;flex-direction:row !important;align-items:center;gap:12px;padding:19px}.pd-ik.bt{background:rgba(242,181,60,.28);color:#C98A00;flex:none}.pd-ik.bt svg{fill:#F2B53C;stroke:#C98A00}.bt-n{font-size:23px;margin:4.5px 0}.bt-baris{margin-bottom:19px}
 </style>
 </head>
 <body class="terang">
@@ -348,6 +349,7 @@ var IKON = {
   pengaturan:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   log:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   konsep:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  bintang:'<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"/>',
   gambar:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
   video:'<path d="m22 8-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
   proses:'<path d="M21 12a9 9 0 1 1-6.2-8.6"/>',
@@ -788,6 +790,7 @@ function hPerforma(){
   h += '<div class="ubin">'+[['Posting',posts.length],['Views',jum(function(p){return p.views;})],['Reach',jum(function(p){return p.reach;})],
     ['Likes',jum(function(p){return p.likes;})],['Share + save',jum(function(p){return p.shares+p.saved;})],['Follower',folAkhir]]
     .map(function(t){ return '<div class="kartu"><div class="lbl">'+t[0]+'</div><div class="n">'+fmt(t[1])+'</div></div>'; }).join('')+'</div>';
+  h += terbaikMinggu(akhir, peta);
   // Best & weak post, dipisah: awareness (reach + views) dan engagement (total engagement + ER/reach)
   posts.forEach(function(p){ p.eng=p.likes+p.comments+p.shares+p.saved; p.er=p.reach?p.eng/p.reach:0; p.link=(peta[p.id]||{}).permalink||''; });
   var n = posts.length, jml = Math.min(3, Math.floor(n/2)) || 1;
@@ -816,6 +819,23 @@ function hPerforma(){
   h += '<div class="kartu"><div class="judul-k">Detail per posting</div><table><tr><th>Posting</th><th>Tayang</th><th class="ang">Views</th><th class="ang">Reach</th><th class="ang">Like</th><th class="ang">Komen</th><th class="ang">Share</th><th class="ang">Save</th></tr>'+
     posts.map(function(p){ return '<tr><td>'+chip(p.eks)+' '+esc(p.quote)+'</td><td>'+esc(p.tayang)+'</td>'+[p.views,p.reach,p.likes,p.comments,p.shares,p.saved].map(function(v){ return '<td class="ang">'+fmt(v)+'</td>'; }).join('')+'</tr>'; }).join('')+'</table></div>';
   return h;
+}
+/** Pilar (ekspresi) dan konteks terbaik 7 hari terakhir, dari share + save + like per posting. */
+function terbaikMinggu(akhir, peta){
+  var batas = Date.now()-7*86400000, grup = {pilar:{}, konteks:{}}, ada = 0;
+  Object.keys(akhir).forEach(function(id){
+    var r=akhir[id], k=peta[id]||{}, t=String(k.jadwal||'').replace(' ','T');
+    var w = t ? new Date(t+':00+07:00').getTime() : 0;
+    if(!w || w<batas || w>Date.now()) return;
+    var skor=(+r[11]||0)+(+r[12]||0)+(+r[9]||0); ada++;
+    [['pilar',r[3]],['konteks',k.pilar]].forEach(function(g){ if(!g[1]) return; var o=grup[g[0]][g[1]]=grup[g[0]][g[1]]||{n:0,s:0}; o.n++; o.s+=skor; });
+  });
+  var pilih = function(o){ var b=null; Object.keys(o).forEach(function(n){ var v=o[n].s/o[n].n; if(!b||v>b.v) b={nama:n,v:v,n:o[n].n}; }); return b; };
+  var tile = function(judul, b, isChip){
+    return '<div class="kartu bintang"><span class="pd-ik bt">'+I('bintang')+'</span><div><div class="lbl">'+judul+'</div>'+
+      (b?'<div class="bt-n">'+(isChip?chip(b.nama):'<b>'+esc(b.nama)+'</b>')+'</div><div class="redup">rata-rata '+fmt(Math.round(b.v*10)/10)+' share + save + like per posting · '+b.n+' posting</div>'
+        :'<div class="redup">Belum cukup data. Muncul setelah ada posting tayang dalam 7 hari terakhir.</div>')+'</div></div>'; };
+  return '<div class="grid2 bt-baris" style="grid-template-columns:1fr 1fr">'+tile('Pilar terbaik minggu ini',pilih(grup.pilar),true)+tile('Konteks terbaik minggu ini',pilih(grup.konteks),false)+'</div>';
 }
 /** Grafik garis kecil (SVG). titik = [[label, angka], ...]. */
 function garis(titik){
