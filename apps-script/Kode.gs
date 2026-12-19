@@ -1053,8 +1053,8 @@ function buatLaporan() {
   var halaman = [
     ['Ringkasan siklus', total.posting + ' posting · ' + total.views + ' views · ' + total.ss + ' share+save · follower +' + delta + '\n\n' + analisa.ringkasan],
     ['Top 5 (share + save)', top.map(function (t, i) { return (i + 1) + '. ' + String((peta[t.id] || {}).quote || t.id).replace(/\n+/g, ' / ') + '  —  ' + t.shares + ' share, ' + t.saved + ' save'; }).join('\n') + '\n\n' + analisa.top],
-    ['5 ekspresi', eks.map(function (e) { return e.nama + ': ' + e.n + ' posting, rata-rata ' + e.views + ' views, ' + e.ss + ' share+save'; }).join('\n') + '\n\n' + analisa.ekspresi],
-    ['5 pilar', pil.map(function (e) { return e.nama + ': ' + e.n + ' posting, rata-rata ' + e.views + ' views, ' + e.ss + ' share+save'; }).join('\n') + '\n\n' + analisa.pilar],
+    ['5 pilar', eks.map(function (e) { return e.nama + ': ' + e.n + ' posting, rata-rata ' + e.views + ' views, ' + e.ss + ' share+save'; }).join('\n') + '\n\n' + analisa.ekspresi],
+    ['5 konteks', pil.map(function (e) { return e.nama + ': ' + e.n + ' posting, rata-rata ' + e.views + ' views, ' + e.ss + ' share+save'; }).join('\n') + '\n\n' + analisa.pilar],
     ['Evergreen vs tren', tip.map(function (e) { return e.nama + ': ' + e.n + ' posting, rata-rata ' + e.views + ' views, ' + e.ss + ' share+save'; }).join('\n') + '\n\n' + analisa.tipe],
     ['3 rekomendasi', analisa.rekomendasi.slice(0, 3).map(function (r, i) { return (i + 1) + '. ' + r; }).join('\n\n')]
   ];

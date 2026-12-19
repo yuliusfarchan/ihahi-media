@@ -662,9 +662,9 @@ function hPedoman(){
       return '<div class="pd-bt"><span class="pd-ik">'+I(x[1])+'</span><div><div><b>'+x[2]+'</b>'+(x[0]==='dialog'?'<span class="pd-persen">'+rasioD+'%</span>':'')+'</div><div class="redup">'+x[3]+'</div>'+
         (c?'<div class="pd-cth2">'+esc(c)+'</div>':'<div class="redup">Belum ada contoh.</div>')+'</div></div>'; }).join('')+'</div>'+
     '<div class="redup" style="margin-top:12px">Sisa '+(100-rasioD)+'% dibagi ke 4 bentuk lainnya. '+esc(ped('status')||'')+'</div></div>';
-  var ekspresi = '<div class="kartu"><div class="pd-h">'+I('senyum')+'5 ekspresi</div><div class="pd-5">'+EKS.map(function(e){
+  var ekspresi = '<div class="kartu"><div class="pd-h">'+I('senyum')+'5 pilar</div><div class="pd-5">'+EKS.map(function(e){
       return '<div class="pd-eks" style="--w:var(--'+e+')">'+wajah(e,31)+'<b>'+e+'</b><span>'+esc(arti[e])+'</span></div>'; }).join('')+'</div></div>';
-  var pilar = '<div class="kartu"><div class="pd-h">'+I('target')+'5 pilar</div><div class="pd-5">'+(DATA.pilar||[]).map(function(p){
+  var pilar = '<div class="kartu"><div class="pd-h">'+I('target')+'5 konteks</div><div class="pd-5">'+(DATA.pilar||[]).map(function(p){
       return '<div class="pd-pilar"><span class="pd-ik">'+I(IKON_PILAR[p]||'orang')+'</span><b>'+esc(p)+'</b></div>'; }).join('')+'</div></div>';
   var atur = DATA.pedoman.filter(function(r){ return /^aturan_/.test(r[0]); });
   var aturan = '<div class="kartu"><div class="pd-h">'+I('konsep')+'Aturan nulis</div><div class="pd-atur">'+atur.map(function(r,i){
@@ -681,11 +681,13 @@ function hPedoman(){
   var contohH = '<div class="grid2 pd-2">'+
       '<div class="kartu pd-ok"><div class="pd-h hijau">'+I('cek')+'Yang lo suka</div>'+suka.map(function(x){ var p=pisah(x); return '<div class="pd-cth">'+esc(p[0])+(p[1]?'<span class="pd-tag">'+esc(p[1])+'</span>':'')+'</div>'; }).join('')+'</div>'+
       '<div class="kartu pd-no2"><div class="pd-h merah">'+I('silang')+'Yang lo tolak</div>'+tolak.map(function(x){ var p=pisah(x); return '<div class="pd-cth">'+esc(p[0])+(p[1]?'<span class="pd-tag">'+esc(p[1])+'</span>':'')+'</div>'; }).join('')+'</div></div>';
-  var edit = '<div class="tutup" id="ped-edit">'+DATA.pedoman.map(function(r){ return '<div class="kartu"><input class="pb" value="'+esc(r[0])+'"><textarea class="pi" style="margin-top:7px">'+esc(r[1])+'</textarea></div>'; }).join('')+
+  return '<div class="tombol alat"><span class="redup">Versi '+esc(versi)+' · dipakai AI tiap bikin konsep · diedit di Pengaturan</span></div>'+
+    hero+rumus+'<div class="grid2 pd-2">'+pilar+ekspresi+'</div>'+aturan+dd+contohH;
+}
+function editPedoman(){
+  return '<div class="tutup" id="ped-edit">'+DATA.pedoman.map(function(r){ return '<div class="kartu"><input class="pb" value="'+esc(r[0])+'"><textarea class="pi" style="margin-top:7px">'+esc(r[1])+'</textarea></div>'; }).join('')+
     '<div class="kartu"><input class="pb" placeholder="Bagian baru (misal: aturan_8)"><textarea class="pi" style="margin-top:7px" placeholder="Isi"></textarea></div>'+
     '<div class="tombol"><button class="utama" onclick="simpanPedoman(this)">Simpan pedoman</button></div></div>';
-  return '<div class="tombol alat">'+ib('revisi','Edit pedoman','buka(\'ped-edit\')','teks','Edit')+'<span class="redup">Versi '+esc(versi)+' · dipakai AI tiap bikin konsep</span></div>'+edit+
-    hero+rumus+'<div class="grid2 pd-2">'+pilar+ekspresi+'</div>'+aturan+dd+contohH;
 }
 function simpanPedoman(b){ b.disabled=true;
   var bs=document.querySelectorAll('.pb'), is=document.querySelectorAll('.pi'), rows=[];
@@ -711,7 +713,7 @@ function hPengaturan(){
   var h = '<div class="daftar">'+
     tautan(DATA.driveUrl,'gambar','Folder Drive','Gambar, video, laporan. '+(DATA.driveUrl?'Klik untuk buka.':'Muncul setelah deploy terbaru jalan (maks 15 menit).'))+
     tautan(DATA.sheetUrl,'pedoman','Google Sheet','Database semua konten dan pengaturan.')+'</div>'+
-    '<div class="tombol alat" style="margin-top:19px">'+ib('pengaturan','Semua pengaturan teknis, jarang diganti','buka(\'set-lanjut\')','teks','Pengaturan teknis')+'</div>'+
+    '<div class="tombol alat" style="margin-top:19px">'+ib('revisi','Edit isi Pedoman: rumus, aturan, contoh','buka(\'ped-edit\')','teks','Edit Pedoman')+ib('pengaturan','Semua pengaturan teknis, jarang diganti','buka(\'set-lanjut\')','teks','Pengaturan teknis')+'</div>'+editPedoman()+
     '<div class="tutup" id="set-lanjut"><div class="redup" style="margin-bottom:12px">Jarang diganti. Ubah cuma kalau tahu efeknya.</div>'+grup+
     '<div class="kartu" style="margin-top:12px"><div class="judul-k">Lainnya</div>'+sisa.map(function(r){ return baris(r[0], r[0], String(r[2]).slice(0,60)); }).join('')+'</div>'+
     '<div class="tombol alat" style="margin-top:12px">'+ib('cek','Simpan pengaturan','simpanSet(this)','utama','Simpan')+'</div></div>';
