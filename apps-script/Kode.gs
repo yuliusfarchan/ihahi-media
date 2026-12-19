@@ -210,7 +210,7 @@ var SKEMA_KONTEN = {
   }
 };
 
-function promptKonten_(jumlah, tipe, bahanTren) {
+function promptKonten_(jumlah, tipe, bahanTren, syarat) {
   var p = pengaturan_();
   var ped = pedoman_();
   var contohKinerja = ringkasKinerja_(5);
@@ -230,6 +230,7 @@ function promptKonten_(jumlah, tipe, bahanTren) {
     'Sebar pilar dan ekspresi serata mungkin. Quote maksimal 4 baris setup + 1 punch. Tiap baris (termasuk nama pembicara dan tanda kutip) maksimal ' + hurufPerBaris_(ukuranHuruf_()) + ' huruf supaya muat satu baris di gambar.',
     'Caption 1-2 kalimat santai yang melengkapi, bukan mengulang quote. Tagar persis satu.',
     'Kalau temanya menyentuh depresi atau keinginan menyakiti diri, ikuti aturan tema_depresi di pedoman.',
+    syarat ? '\nPERMINTAAN KHUSUS DARI PEMILIK AKUN (WAJIB diikuti): ' + [syarat.ekspresi && ('ekspresi ' + syarat.ekspresi), syarat.konteks && ('pilar/konteks ' + syarat.konteks), syarat.bentuk && ('bentuk ' + syarat.bentuk)].filter(String).join(', ') + '.' : '',
     bahanTren ? '\nBAHAN TREN (topik — apa yang dibahas orang — sudut ide). Pakai sebagai pemicu ide, jangan menjiplak:\n' + bahanTren : '',
     contohKinerja ? '\nKONTEN YANG PALING PERFORM SEJAUH INI:\n' + contohKinerja : '',
     lalu ? '\nJANGAN mengulang ide konten yang sudah ada ini:\n' + lalu : ''
@@ -249,7 +250,7 @@ function bahanTren_() {
 }
 
 /** Bikin n draf konsep. Semua konsep berangkat dari tren/obrolan terkini (tab Riset, diisi AI + manual). */
-function buatDraf(n, barisTren) {
+function buatDraf(n, barisTren, syarat) {
   var p = pengaturan_();
   if (!n) {   // jatah mingguan: isi daftar konsep sampai pas 7 (posting_per_minggu), nggak numpuk
     var ada = kontenSemua_().filter(function (k) { return k.status === 'Draft' || k.status === 'Revisi'; }).length;
@@ -264,7 +265,8 @@ function buatDraf(n, barisTren) {
   var jadi = 0, dipakai = {}, tertaut = {};
   while (jadi < n) {                       // per 3 konsep supaya permintaan kecil dan hasil parsial tetap tersimpan
     var ambil = Math.min(3, n - jadi);
-    var hasil = gemini_(promptKonten_(ambil, 'konsep', teksBahan), SKEMA_KONTEN);
+    var hasil = gemini_(promptKonten_(ambil, 'konsep', teksBahan, syarat), SKEMA_KONTEN);
+    if (syarat) hasil.forEach(function (c) { if (syarat.ekspresi) c.ekspresi = syarat.ekspresi; if (syarat.konteks) c.pilar = syarat.konteks; if (syarat.bentuk) c.bentuk = syarat.bentuk; });
     simpanDraf_(hasil).forEach(function (c) {
       if (c.topik) { dipakai[c.topik] = 1; (tertaut[c.topik] = tertaut[c.topik] || []).push(c.id); }
       else if (barisTren) (tertaut['#baris'] = tertaut['#baris'] || []).push(c.id);
@@ -1244,6 +1246,14 @@ function apiAksi_(aksi, id, isi) {
       setKonten_(k._baris, { status: 'Manual', komentar_revisi: 'diganti' });
       try { buatDraf(1); return 'Konsep baru udah masuk.'; }
       catch (e) { antre_('draf1'); return 'AI lagi sibuk, konsep pengganti dibikin di belakang.'; }
+    case 'drafKhusus': {   // 1 konsep sesuai pilihan: ekspresi, konteks, tren, bentuk
+      var sy = JSON.parse(isi || '{}');
+      if (sy.ekspresi && EKSPRESI.indexOf(sy.ekspresi) < 0) throw new Error('Pilar tidak dikenal.');
+      if (sy.konteks && PILAR.indexOf(sy.konteks) < 0) throw new Error('Konteks tidak dikenal.');
+      if (sy.bentuk && BENTUK.indexOf(sy.bentuk) < 0) throw new Error('Bentuk tidak dikenal.');
+      buatDraf(1, sy.baris ? +sy.baris : 0, { ekspresi: sy.ekspresi || '', konteks: sy.konteks || '', bentuk: sy.bentuk || '' });
+      return 'Konsep sesuai permintaan udah masuk.';
+    }
     case 'drafSatu':
       try { buatDraf(1); return 'Satu konsep baru udah masuk.'; }
       catch (e) { antre_('draf1'); return 'AI lagi sibuk, konsepnya dibikin di belakang.'; }

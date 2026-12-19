@@ -311,6 +311,7 @@ body.terang input[type="datetime-local"]{ color-scheme:light; }
 .rev-box .rev-kirim{position:absolute;right:7px;bottom:7px;margin:0}
 .rev-box .rev-kirim .ib{width:37px;height:37px;padding:0 !important;border-radius:50%}
 .pt-link{display:flex !important;flex-direction:row !important;justify-content:flex-start !important;gap:12px;align-items:center;text-decoration:none;color:inherit;padding:19px}.pt-link .pd-ik{flex:none}
+.fk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.fk{display:flex;flex-direction:column;gap:4.5px}.fk select{width:100%}@media (max-width:760px){.fk-grid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body class="terang">
@@ -464,8 +465,9 @@ function hAntrian(){
   var s = t.filter(function(x){ return x[0]===TAHAP; })[0];
   if(TAHAP==='konsep'){
     var simpan = by(function(x){ return x.status==='Disimpan'; });
-    h += '<div class="tombol alat">'+ib('tambah','Minta 1 konsep baru','aksi(\'drafSatu\',\'\',\'\',this)','utama','1 konsep')+ib('tambah','Minta 3 konsep baru','aksi(\'bikinDraf\',\'\',\'\',this)','','3')+
+    h += '<div class="tombol alat">'+ib('tambah','Minta 1 konsep baru','aksi(\'drafSatu\',\'\',\'\',this)','utama','1 konsep')+ib('tambah','Minta 3 konsep baru','aksi(\'bikinDraf\',\'\',\'\',this)','','3')+ib('konsep','Minta 1 konsep dengan pilihan sendiri','buka(\'draf-khusus\')','teks','Atur sendiri')+
       (simpan.length?'<button class="ib utama" style="background:none;color:var(--teks);border-color:var(--garis)" onclick="buka(\'disimpan\')">'+I('bookmark')+'<span>Disimpan '+simpan.length+'</span></button>':'')+'</div>'+
+ formKhusus()+
       (simpan.length?'<div class="tutup" id="disimpan" style="margin-bottom:19px"><div class="daftar">'+simpan.map(kartuSimpan).join('')+'</div></div>':'');
   }
   if(!s[2].length) h += '<div class="kartu kosong">Kosong.</div>';
@@ -486,6 +488,22 @@ function insight(x){
 function meta(x){
   return '<div class="meta">'+chip(x.ekspresi)+'<span>'+esc(x.pilar)+'</span>'+(x.status==='Revisi'?'<span style="color:#F08A6C">· revisi: '+esc(x.komentar_revisi)+'</span>':'')+'</div>'+
     (x.error?'<div class="redup" style="color:#F08A6C">'+esc(x.error)+'</div>':'');
+}
+var BENTUK_PILIH = [['dialog','Dialog'],['tindakan','Tindakan'],['benda','Benda'],['chat','Chat'],['ucapan_vs_pikiran','Ucapan vs pikiran']];
+function formKhusus(){
+  var opsi = function(arr, bebas){ return '<option value="">'+bebas+'</option>'+arr.map(function(x){ var v=Array.isArray(x)?x[0]:x, t=Array.isArray(x)?x[1]:x; return '<option value="'+esc(v)+'">'+esc(t)+'</option>'; }).join(''); };
+  var tren = DATA.riset.map(function(r){ return {r:r,baris:r[7]}; }).filter(function(x){ return !String(x.r[5]||'').length; }).reverse();
+  var sel = function(id, judul, isi){ return '<label class="fk"><span class="redup">'+judul+'</span><select id="'+id+'">'+isi+'</select></label>'; };
+  return '<div class="tutup kartu" id="draf-khusus"><div class="fk-grid">'+
+    sel('fk-e','Pilar',opsi(['HAHAHA','HIHIHI','HUHUHU','HEHEHE','HOHOHO'],'Bebas'))+
+    sel('fk-k','Konteks',opsi(DATA.pilar||[],'Bebas'))+
+    sel('fk-b','Bentuk',opsi(BENTUK_PILIH,'Sesuai pedoman'))+
+    sel('fk-t','Tren',opsi(tren.map(function(x){ return [x.baris,String(x.r[2]).slice(0,60)]; }),'Otomatis'))+
+    '</div><div class="tombol" style="margin-top:12px">'+ib('cek','Bikin 1 konsep','bikinKhusus(this)','utama','Bikin')+'</div></div>';
+}
+function bikinKhusus(b){
+  var v=function(i){ return document.getElementById(i).value; };
+  aksi('drafKhusus','',JSON.stringify({ekspresi:v('fk-e'),konteks:v('fk-k'),bentuk:v('fk-b'),baris:v('fk-t')}),b);
 }
 function kotakRevisi(x, aksiNama){
   return '<div class="tutup rev-box" id="rv-'+x.id+'"><textarea id="k-'+x.id+'" placeholder="Mau diubah gimana?"></textarea>'+
