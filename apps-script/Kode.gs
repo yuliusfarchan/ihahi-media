@@ -260,16 +260,23 @@ function buatDraf(n, barisTren) {
     : bahanTren_();
   if (!bahan.length) { try { cariTren(); } catch (e) { log_('buatDraf', 'WARN', 'Cari tren gagal: ' + e.message); } bahan = bahanTren_(); }
   var teksBahan = bahan.map(function (r) { return '- ' + r[2] + ' — ' + r[3] + (r[4] ? ' — sudut: ' + r[4] : ''); }).join('\n');
-  var jadi = 0, dipakai = {};
+  var jadi = 0, dipakai = {}, tertaut = {};
   while (jadi < n) {                       // per 3 konsep supaya permintaan kecil dan hasil parsial tetap tersimpan
     var ambil = Math.min(3, n - jadi);
     var hasil = gemini_(promptKonten_(ambil, 'konsep', teksBahan), SKEMA_KONTEN);
-    simpanDraf_(hasil);
-    hasil.forEach(function (h) { if (h.topik) dipakai[String(h.topik).trim().toLowerCase()] = 1; });
+    simpanDraf_(hasil).forEach(function (c) {
+      if (c.topik) { dipakai[c.topik] = 1; (tertaut[c.topik] = tertaut[c.topik] || []).push(c.id); }
+      else if (barisTren) (tertaut['#baris'] = tertaut['#baris'] || []).push(c.id);
+    });
     jadi += hasil.length;
   }
   var sh = sheet_('Riset'), v = sh.getDataRange().getValues();
-  for (var i = 1; i < v.length; i++) if (!v[i][5] && (dipakai[String(v[i][2]).trim().toLowerCase()] || (barisTren && i + 1 === barisTren))) sh.getRange(i + 1, 6).setValue('dipakai ' + sekarang_());
+  for (var i = 1; i < v.length; i++) {
+    var kunci = String(v[i][2]).trim().toLowerCase();
+    var ids = (tertaut[kunci] || []).concat(barisTren && i + 1 === barisTren ? (tertaut['#baris'] || []) : []);
+    if (!v[i][5] && (dipakai[kunci] || (barisTren && i + 1 === barisTren))) sh.getRange(i + 1, 6).setValue('dipakai ' + sekarang_());
+    if (ids.length) sh.getRange(i + 1, 7).setValue([String(v[i][6] || '')].concat(ids).filter(String).join(','));   // konten yang lahir dari tren ini
+  }
   if (n > 1) emailNotif_('Draf konsep siap dicek', n + ' konsep baru menunggu persetujuan.');
 }
 // Nama lama tetap ada supaya pemicu/antrian lama nggak error.
@@ -316,7 +323,7 @@ function cariTren() {
   hasil.forEach(function (h) {
     var t = String(h.topik || '').trim();
     if (!t || ada[t.toLowerCase()]) return;
-    sh.appendRow([sekarang_(), 'AI' + (pakaiSearch ? ' · Google' : ' · Trends'), t, h.insight || '', (h.sudut || '') + (h.sumber ? ' (' + h.sumber + ')' : ''), '']);
+    sh.appendRow([sekarang_(), 'AI' + (pakaiSearch ? ' · Google' : ' · Trends'), t, h.insight || '', (h.sudut || '') + (h.sumber ? ' (' + h.sumber + ')' : ''), '', '']);
     baru++;
   });
   log_('cariTren', 'INFO', baru + ' tren baru' + (pakaiSearch ? ' (pakai Google Search)' : ' (tanpa Google Search)'));
@@ -324,7 +331,7 @@ function cariTren() {
 }
 
 function simpanDraf_(hasil) {
-  var siklus = siklusSekarang_();
+  var siklus = siklusSekarang_(), dibuat = [];
   hasil.forEach(function (h) {
     var tipe = h.topik ? 'tren' : 'evergreen';   // cuma buat laporan, nggak dibedain di dashboard
     var o = {
@@ -337,7 +344,9 @@ function simpanDraf_(hasil) {
     // Sound dipilih saat visual dibuat (opsiSound_), berdasarkan isi quote.
     o.diperbarui = sekarang_();
     tambahKonten_(o);
+    dibuat.push({ id: o.id, topik: String(h.topik || '').trim().toLowerCase() });
   });
+  return dibuat;
 }
 
 /** Revisi satu konsep sesuai komentar (dipanggil dari dashboard). */
@@ -1035,7 +1044,7 @@ function apiData() {
   var riset = [];
   sheet_('Riset').getDataRange().getDisplayValues().forEach(function (r, i) {
     if (i === 0 || !r[0] || /^dibuang/.test(r[5])) return;
-    riset.push(r.slice(0, 6).concat([i + 1]));   // kolom ke-7 = nomor baris di sheet
+    riset.push([r[0], r[1], r[2], r[3], r[4], r[5], r[6] || '', i + 1]);   // [6] = id konten hasil tren ini, [7] = nomor baris di sheet
   });
   riset = riset.slice(-60);
   var log = sheet_('Log').getDataRange().getDisplayValues().slice(1).slice(-30).reverse();
