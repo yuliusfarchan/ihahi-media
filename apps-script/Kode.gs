@@ -675,11 +675,55 @@ function cekVideoSegera() {
   }
 }
 
-function folderRender_() {
-  var p = pengaturan_();
-  var induk = DriveApp.getFileById(p.template_slides_id).getParents().next();
-  var it = induk.getFoldersByName('render');
-  return it.hasNext() ? it.next() : induk.createFolder('render');
+/** Folder utama di Drive: "i.hahihuheho Studio" berisi Sistem, Gambar/bulan, Video/bulan, Laporan. */
+function subFolder_(induk, nama) {
+  var it = induk.getFoldersByName(nama);
+  return it.hasNext() ? it.next() : induk.createFolder(nama);
+}
+function folderStudio_() {
+  var pr = PropertiesService.getScriptProperties();
+  var id = pr.getProperty('FOLDER_STUDIO');
+  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  var f2 = subFolder_(DriveApp.getRootFolder(), 'i.hahihuheho Studio');
+  pr.setProperty('FOLDER_STUDIO', f2.getId());
+  return f2;
+}
+function folderBulan_(jenis, tanggal) {
+  var bln = Utilities.formatDate(tanggal || new Date(), TZ, 'yyyy-MM');
+  return subFolder_(subFolder_(folderStudio_(), jenis), bln);
+}
+function folderRender_() { return folderBulan_('Gambar'); }
+
+/** Sekali jalan: kumpulkan Sheet, template, gambar lama ke folder Studio. */
+function rapikanDrive_() {
+  var pr = PropertiesService.getScriptProperties();
+  if (pr.getProperty('DRIVE_RAPI') === '1') return;
+  var studio = folderStudio_();
+  var sistem = subFolder_(studio, 'Sistem');
+  subFolder_(studio, 'Laporan'); subFolder_(studio, 'Video');
+  DriveApp.getFileById(SpreadsheetApp.getActiveSpreadsheet().getId()).moveTo(sistem);
+  var tpl = DriveApp.getFileById(pengaturan_().template_slides_id);
+  var induk = tpl.getParents().next();
+  tpl.moveTo(sistem);
+  var it = induk.getFoldersByName('render'), n = 0;
+  while (it.hasNext()) {
+    var fr = it.next(), fs = fr.getFiles();
+    while (fs.hasNext()) { var f = fs.next(); f.moveTo(folderBulan_('Gambar', f.getDateCreated())); n++; }
+    fr.setTrashed(true);
+  }
+  pr.setProperty('DRIVE_RAPI', '1');
+  log_('rapikanDrive_', 'INFO', 'Drive dirapikan: Sheet, template, ' + n + ' gambar lama dipindah ke i.hahihuheho Studio');
+}
+
+/** Simpan salinan video ke Drive (Video/bulan) sebelum file GitHub dihapus. true kalau sudah tersimpan. */
+function arsipVideo_(k, url) {
+  var folder = folderBulan_('Video');
+  var nama = k.id + '.mp4';
+  if (folder.getFilesByName(nama).hasNext()) return true;
+  var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+  if (r.getResponseCode() !== 200) return false;
+  folder.createFile(r.getBlob().setName(nama));
+  return true;
 }
 
 function kirimKeGithub_(path, bytes, pesan) {
@@ -816,6 +860,11 @@ function bersihkanFileTayang_() {
       if (!k || tahan[k.status]) return;
       var w = waktuJadwal_(k.diperbarui);
       if (!w || Date.now() - w.getTime() < 15 * 60 * 1000) return;   // jeda 15 menit
+      if (f === 'mp4' && k.status === 'Tayang') {   // simpan salinan di Drive dulu
+        var aman = false;
+        try { aman = arsipVideo_(k, x.download_url || ('https://raw.githubusercontent.com/' + repo + '/main/mp4/' + x.name)); } catch (e) { log_('arsipVideo_', 'WARN', k.id + ': ' + e.message); }
+        if (!aman) { gagal = true; return; }
+      }
       var d = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/contents/' + f + '/' + x.name, {
         method: 'delete', headers: head, contentType: 'application/json', muteHttpExceptions: true,
         payload: JSON.stringify({ message: 'hapus file ' + k.id + ' (' + k.status + ')', sha: x.sha }) });
@@ -839,6 +888,7 @@ function cekTayang() {
   if (kontenSemua_().some(function (k) { return k.status === 'Antre visual'; })) kerjakanVisual();
   cekVideo();
   terbitkanJatuhTempo_(0);
+  try { rapikanDrive_(); } catch (e) { log_('rapikanDrive_', 'WARN', e.message); }
   try { bersihkanFileTayang_(); } catch (e) { log_('bersihkanFileTayang_', 'WARN', e.message); }
   pasangPemicuTayang_();
 }
@@ -1014,8 +1064,7 @@ function buatLaporan() {
     s.getPlaceholder(SlidesApp.PlaceholderType.BODY).asShape().getText().setText(h[1]);
   });
   pres.saveAndClose();
-  var folder = DriveApp.getFileById(pengaturan_().template_slides_id).getParents().next();
-  DriveApp.getFileById(pres.getId()).moveTo(folder);
+  DriveApp.getFileById(pres.getId()).moveTo(folderBulan_('Laporan'));
   emailNotif_('Laporan dua mingguan siap', 'Laporan: ' + pres.getUrl());
   return pres.getUrl();
 }
