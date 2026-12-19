@@ -801,36 +801,33 @@ function kerjakanVisual() {
 /** Jalan tiap 15 menit: terbitkan konten yang jadwalnya sudah lewat. */
 /** Hapus file video/gambar di GitHub 15 menit setelah postingan tayang (Instagram sudah punya salinannya). Semua versi lama konten itu ikut dihapus. */
 function bersihkanFileTayang_() {
-  var pr = PropertiesService.getScriptProperties();
   var repo = rahasia_('GITHUB_REPO');
   var head = { Authorization: 'Bearer ' + rahasia_('GITHUB_TOKEN'), Accept: 'application/vnd.github+json' };
-  var siap = kontenSemua_().filter(function (k) {
-    if (k.status !== 'Tayang' || pr.getProperty('BERSIH_' + k.id)) return false;
-    var w = waktuJadwal_(k.diperbarui);
-    return w && Date.now() - w.getTime() >= 15 * 60 * 1000;
-  });
-  if (!siap.length) return;
-  var daftar = {};
+  var peta = {};
+  kontenSemua_().forEach(function (k) { peta[k.id] = k; });
+  var tahan = { 'Siap tayang': 1, 'Konsep OK': 1, 'Gagal': 1 };   // masih dibutuhkan untuk terbit / coba lagi
+  var dihapus = {}, gagal = false;
   ['png', 'mp4'].forEach(function (f) {
     var r = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/contents/' + f, { headers: head, muteHttpExceptions: true });
-    daftar[f] = r.getResponseCode() === 200 ? JSON.parse(r.getContentText()) : [];
-  });
-  siap.forEach(function (k) {
-    var gagal = false, hapus = 0;
-    ['png', 'mp4'].forEach(function (f) {
-      daftar[f].forEach(function (x) {
-        var nama = x.name.replace(/\.(png|mp4)$/, '');
-        if (nama !== k.id && nama.indexOf(k.id + '-') !== 0) return;
-        var r = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/contents/' + f + '/' + x.name, {
-          method: 'delete', headers: head, contentType: 'application/json', muteHttpExceptions: true,
-          payload: JSON.stringify({ message: 'hapus file ' + k.id + ' (sudah tayang)', sha: x.sha }) });
-        if (r.getResponseCode() < 300 || r.getResponseCode() === 404) hapus++; else gagal = true;
-      });
+    if (r.getResponseCode() !== 200) return;
+    JSON.parse(r.getContentText()).forEach(function (x) {
+      var nama = x.name.replace(/\.(png|mp4)$/, '');
+      var k = peta[nama] || peta[nama.replace(/-\d{12}$/, '')];
+      if (!k || tahan[k.status]) return;
+      var w = waktuJadwal_(k.diperbarui);
+      if (!w || Date.now() - w.getTime() < 15 * 60 * 1000) return;   // jeda 15 menit
+      var d = UrlFetchApp.fetch('https://api.github.com/repos/' + repo + '/contents/' + f + '/' + x.name, {
+        method: 'delete', headers: head, contentType: 'application/json', muteHttpExceptions: true,
+        payload: JSON.stringify({ message: 'hapus file ' + k.id + ' (' + k.status + ')', sha: x.sha }) });
+      if (d.getResponseCode() < 300 || d.getResponseCode() === 404) dihapus[k.id] = (dihapus[k.id] || 0) + 1; else gagal = true;
     });
-    if (gagal) { log_('bersihkanFileTayang_', 'WARN', k.id + ': sebagian file gagal dihapus, dicoba lagi nanti'); return; }
-    pr.setProperty('BERSIH_' + k.id, '1');
-    log_('bersihkanFileTayang_', 'INFO', k.id + ': ' + hapus + ' file dihapus dari GitHub');
   });
+  Object.keys(dihapus).forEach(function (id) {
+    var k = peta[id];
+    if (k.status !== 'Tayang' && k.mp4_url) setKonten_(k._baris, { mp4_url: '' });
+    log_('bersihkanFileTayang_', 'INFO', id + ': ' + dihapus[id] + ' file dihapus dari GitHub (' + k.status + ')');
+  });
+  if (gagal) log_('bersihkanFileTayang_', 'WARN', 'sebagian file gagal dihapus, dicoba lagi nanti');
 }
 
 function cekTayang() {
