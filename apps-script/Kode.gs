@@ -210,6 +210,14 @@ var SKEMA_KONTEN = {
   }
 };
 
+var BENTUK_RUMUS = {
+  dialog: 'Percakapan 2-4 baris bergantian dengan nama pembicara ("Ibu: ...", "Gua: ..."), satu baris kosong, lalu punch: satu kalimat pendek tentang apa yang sebenarnya dirasa, bukan yang diucapkan.',
+  tindakan: 'TANPA dialog dan tanpa tanda kutip. 2-3 kalimat narasi tindakan kecil sehari-hari, satu baris kosong, lalu punch pendek yang membuka rasa di baliknya (boleh lompatan waktu).',
+  benda: 'TANPA dialog. Gambarkan satu benda atau kebiasaan sehari-hari dan apa yang orang lakukan padanya, satu baris kosong, lalu punch yang menunjukkan rasa yang nggak diucapin.',
+  chat: 'Format pesan chat: baris bergantian "Dia: ..." dan "Gua: ..." dengan balasan sangat pendek dan huruf kecil seperti ngetik di HP, satu baris kosong, lalu punch tentang apa yang sebenarnya terjadi di luar chat.',
+  ucapan_vs_pikiran: 'Satu baris ucapan ke orang ("Ke temen: ..."), lalu satu atau dua baris kenyataan yang bertentangan dengan ucapan itu. Tanpa percakapan bolak-balik.'
+};
+
 function promptKonten_(jumlah, tipe, bahanTren, syarat) {
   var p = pengaturan_();
   var ped = pedoman_();
@@ -226,11 +234,12 @@ function promptKonten_(jumlah, tipe, bahanTren, syarat) {
     'Tiap konten HARUS berangkat dari hal yang lagi banyak dibahas orang (lihat BAHAN TREN di bawah kalau ada), lalu dibawa ke momen sehari-hari yang relatable di salah satu pilar.',
     'Jangan bikin konten yang cuma ngerti kalau orang ngikutin beritanya: trennya jadi pemicu rasa, bukan bahan lelucon tentang beritanya.',
     'Isi "insight" dengan alasan singkat kenapa konsep ini relevan sekarang (apa yang lagi dirasain/diomongin orang).',
+    'RUMUS TIAP BENTUK (kolom bentuk harus cocok dengan format quote-nya):\n' + BENTUK.map(function (b) { return '- ' + b + ': ' + BENTUK_RUMUS[b]; }).join('\n'),
     'Porsi bentuk dialog sekitar ' + Math.round(Number(String(p.rasio_dialog).replace(',', '.')) * 100) + '%, sisanya bentuk lain.',
     'Sebar pilar dan ekspresi serata mungkin. Quote maksimal 4 baris setup + 1 punch. Tiap baris (termasuk nama pembicara dan tanda kutip) maksimal ' + hurufPerBaris_(ukuranHuruf_()) + ' huruf supaya muat satu baris di gambar.',
     'Caption 1-2 kalimat santai yang melengkapi, bukan mengulang quote. Tagar persis satu.',
     'Kalau temanya menyentuh depresi atau keinginan menyakiti diri, ikuti aturan tema_depresi di pedoman.',
-    syarat ? '\nPERMINTAAN KHUSUS DARI PEMILIK AKUN (WAJIB diikuti): ' + [syarat.ekspresi && ('ekspresi ' + syarat.ekspresi), syarat.konteks && ('pilar/konteks ' + syarat.konteks), syarat.bentuk && ('bentuk ' + syarat.bentuk)].filter(String).join(', ') + '.' : '',
+    syarat ? '\nPERMINTAAN KHUSUS DARI PEMILIK AKUN (WAJIB diikuti): ' + [syarat.ekspresi && ('ekspresi ' + syarat.ekspresi), syarat.konteks && ('pilar/konteks ' + syarat.konteks), syarat.bentuk && ('bentuk ' + syarat.bentuk + ' (ikuti rumus bentuk itu persis, jangan ditulis sebagai dialog biasa)')].filter(String).join(', ') + '.' : '',
     bahanTren ? '\nBAHAN TREN (topik — apa yang dibahas orang — sudut ide). Pakai sebagai pemicu ide, jangan menjiplak:\n' + bahanTren : '',
     contohKinerja ? '\nKONTEN YANG PALING PERFORM SEJAUH INI:\n' + contohKinerja : '',
     lalu ? '\nJANGAN mengulang ide konten yang sudah ada ini:\n' + lalu : ''
@@ -353,9 +362,9 @@ function simpanDraf_(hasil) {
 }
 
 /** Revisi satu konsep sesuai komentar (dipanggil dari dashboard). */
-function revisiKonsep_(id, komentar) {
+function revisiKonsep_(id, komentar, bentuk) {
   var k = kontenById_(id);
-  var prompt = promptKonten_(1, 'konsep') + (k.insight ? '\nInsight awal: ' + k.insight : '') + '\n\nREVISI konten ini:\n' + k.quote +
+  var prompt = promptKonten_(1, 'konsep', '', bentuk ? { bentuk: bentuk } : null) + (k.insight ? '\nInsight awal: ' + k.insight : '') + '\n\nREVISI konten ini:\n' + k.quote +
     '\nCaption: ' + k.caption + '\nPilar: ' + k.pilar + ', ekspresi: ' + k.ekspresi +
     '\n\nKomentar dari pemilik akun: ' + komentar + '\nPertahankan pilar dan ekspresi kecuali komentar meminta lain.';
   var h = gemini_(prompt, SKEMA_KONTEN)[0];
@@ -1207,6 +1216,10 @@ function apiAksi_(aksi, id, isi) {
       setKonten_(k._baris, { status: 'Antre visual', error: '' });
       ScriptApp.newTrigger('kerjakanVisual').timeBased().after(10 * 1000).create();
       return 'Oke, visual lagi dibikin di belakang (pilih sound, gambar, video). Sekitar 5–15 menit, halaman ini nggak perlu ditungguin.';
+    case 'ubahBentuk':
+      if (BENTUK.indexOf(isi) < 0) throw new Error('Bentuk tidak dikenal.');
+      revisiKonsep_(id, 'Tulis ulang ide yang sama dalam bentuk ' + isi + '. Pertahankan pilar, ekspresi, dan konteks.', isi);
+      return 'Konsep ditulis ulang dalam bentuk ' + isi.replace(/_/g, ' ') + '.';
     case 'revisiKonsep':
       revisiKonsep_(id, isi); return 'Konsep sudah ditulis ulang.';
     case 'setujuVisual':      // Gate 2

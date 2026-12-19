@@ -514,9 +514,10 @@ function kartuKonsep(x){
     '<div class="tutup" id="ed-'+x.id+'"><textarea id="q-'+x.id+'">'+esc(x.quote)+'</textarea><input id="c-'+x.id+'" value="'+esc(x.caption)+'" style="margin-top:7px"><input id="t-'+x.id+'" value="'+esc(x.tagar)+'" style="margin-top:7px">'+
     '<div class="tombol">'+ib('gambar','Simpan & bikin gambar','simpanTeks(\''+x.id+'\',this,true)','utama','Simpan')+ib('simpan','Simpan aja','simpanTeks(\''+x.id+'\',this,false)')+'</div></div>'+
     kotakRevisi(x,'revisiKonsep')+
+    '<div class="tutup" id="bt-'+x.id+'"><div class="redup" style="margin-bottom:7px">Tulis ulang ide ini dalam bentuk:</div><div class="tombol">'+BENTUK_PILIH.map(function(b){ return '<button class="ib teks" onclick="aksi(\'ubahBentuk\',\''+x.id+'\',\''+b[0]+'\',this)">'+b[1]+'</button>'; }).join('')+'</div></div>'+
     '<div class="tombol">'+ib('cek','Setuju, bikin gambar','aksi(\'setujuKonsep\',\''+x.id+'\',\'\',this)','utama','Oke')+
     ib('edit','Edit sendiri','buka(\'ed-'+x.id+'\')')+ib('revisi','Minta AI revisi','buka(\'rv-'+x.id+'\')')+
-    ib('acak','Ganti konsep lain','aksi(\'gantiKonsep\',\''+x.id+'\',\'\',this)')+ib('bookmark','Simpan buat nanti','aksi(\'simpanNanti\',\''+x.id+'\',\'\',this)')+
+    ib('chat','Ganti bentuk','buka(\'bt-'+x.id+'\')')+ib('acak','Ganti konsep lain','aksi(\'gantiKonsep\',\''+x.id+'\',\'\',this)')+ib('bookmark','Simpan buat nanti','aksi(\'simpanNanti\',\''+x.id+'\',\'\',this)')+
     ib('buang','Buang','aksi(\'tolak\',\''+x.id+'\',\'ditolak\',this)','bahaya')+'</div></div>';
 }
 function kartuSimpan(x){
