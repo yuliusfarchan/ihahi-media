@@ -17,7 +17,7 @@ var KOLOM = ['id', 'siklus', 'tipe', 'pilar', 'ekspresi', 'bentuk', 'quote', 'ca
   'status', 'komentar_revisi', 'creation_id', 'ig_media_id', 'permalink', 'error', 'diperbarui', 'sound_opsi', 'insight'];
 var EKSPRESI = ['HAHAHA', 'HIHIHI', 'HUHUHU', 'HEHEHE', 'HOHOHO'];
 var PILAR = ['Anak', 'Kakak/Adik', 'Pasangan', 'Mahasiswa & First Jobber', 'Diri Sendiri'];
-var BENTUK = ['dialog', 'tindakan', 'benda', 'chat', 'ucapan_vs_pikiran'];
+var BENTUK = ['dialog', 'di_mulut_vs_di_hati', 'momen_kecil', 'daftar'];
 var TZ = 'Asia/Jakarta';
 
 // Tata letak teks di template (px pada kanvas 1080x1350). Space Mono = huruf selebar sama.
