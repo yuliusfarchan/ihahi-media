@@ -277,7 +277,7 @@ body.terang .tahap button.aktif{ background:#FFFFFF; box-shadow:inset 0 0 0 1.5p
 @media (max-width:760px){ .daftar{ grid-template-columns:1fr; } .daftar .tombol .ib:not(.utama):not(.teks){ width:37px; height:37px; } }
 </style>
 </head>
-<body>
+<body class="terang">
 <div class="app" id="app">
 <aside>
   <div class="merek"><div class="logo">y</div><span>y.u.s.</span><button class="lipat" title="Sembunyikan / tampilkan menu" onclick="lipat()"><svg class="ikon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></button></div>
@@ -295,7 +295,7 @@ var HALAMAN = [['antrian','Kerjaan'],['jadwal','Status'],['performa','Performa']
 var TAHAP = null;
 function ganti(){ document.body.classList.toggle('terang'); try{ localStorage.setItem('tema', document.body.classList.contains('terang')?'terang':'gelap'); }catch(e){} nav(); gambar(); }
 function lipat(){ var a=document.getElementById('app'); a.classList.toggle('mini'); try{ localStorage.setItem('menuMini', a.classList.contains('mini')?'1':''); }catch(e){} }
-document.addEventListener('DOMContentLoaded', function(){ try{ if(localStorage.getItem('tema')==='terang') document.body.classList.add('terang'); if(localStorage.getItem('menuMini')) document.getElementById('app').classList.add('mini'); }catch(e){} });
+document.addEventListener('DOMContentLoaded', function(){ try{ if(localStorage.getItem('tema')==='gelap') document.body.classList.remove('terang'); if(localStorage.getItem('menuMini')) document.getElementById('app').classList.add('mini'); }catch(e){} });
 // Ikon garis (gaya Lucide). Label muncul pas kursor diarahkan (data-tip).
 var IKON = {
   tambah:'<path d="M12 5v14M5 12h14"/>',
